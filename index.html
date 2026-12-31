@@ -1,0 +1,152 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover" />
+  <meta name="theme-color" content="#090c18" />
+  <title>Aether Forge — Elemental Match-3 & Spirit Crafting</title>
+  <link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'><text y='.9em' font-size='90'>🔥</text></svg>" />
+  <link rel="stylesheet" href="styles.css" />
+  <script src="https://cdn.jsdelivr.net/npm/peerjs@1.5.4/dist/peerjs.min.js"></script>
+</head>
+<body>
+  <div id="app">
+    <div class="proto-bar">Aether Forge Prototype — All purchases &amp; ads are simulated (no real charges)</div>
+
+    <!-- Top HUD -->
+    <header class="hud">
+      <div class="hud-pill" id="hud-lives" title="Lives &amp; Daily Refill">
+        ❤️ <span id="val-lives">5/5</span> <small id="val-life-timer"></small>
+      </div>
+      <div class="hud-pill" id="hud-crystals" title="Aether Crystals">
+        💎 <span id="val-crystals">120</span>
+      </div>
+      <div class="hud-pill" id="hud-essence" title="Forge Essence">
+        ✨ <span id="val-essence">80</span>
+      </div>
+      <button class="hud-icon-btn" id="btn-mute" title="Toggle Sound">🔊</button>
+    </header>
+
+    <!-- Live Event Banner -->
+    <div class="event-banner" id="event-banner">
+      <div>
+        <strong id="banner-title">Loading Live Events...</strong>
+        <div id="banner-sub" style="font-size:11px;color:#cbd5e1;"></div>
+      </div>
+      <span class="event-tag" id="banner-timer">ET</span>
+    </div>
+
+    <main>
+      <!-- TAB 1: FORGE (Core Match-3 Board + Active Trial/MP HUD) -->
+      <section class="tab-panel active" id="tab-forge">
+        <div class="spirit-strip" id="active-spirit-strip"></div>
+
+        <!-- Active Solo Trial or Multiplayer Live HUD -->
+        <div class="trial-hud" id="trial-hud">
+          <div class="trial-row">
+            <span id="trial-mode-label">⚔️ Realm Trial</span>
+            <span id="trial-counter">12 moves</span>
+          </div>
+          <div class="trial-row" style="margin-top:4px;font-size:12px;">
+            <span id="trial-score-label">Score: 0</span>
+            <span id="trial-target-label">Rival: 950</span>
+          </div>
+          <div class="mp-live-bars" id="mp-live-bars"></div>
+          <div class="row" style="margin-top:6px;">
+            <button class="btn btn-gold btn-sm" id="btn-mp-revive" style="display:none;">🎬 Ad Surge (+250)</button>
+            <button class="btn btn-ghost btn-sm" id="btn-leave-trial">Exit Trial</button>
+          </div>
+        </div>
+
+        <!-- Board Shell (styled by equipped Forge Skin) -->
+        <div class="board-shell skin-obsidian" id="board-shell">
+          <canvas id="forge-canvas"></canvas>
+        </div>
+
+        <!-- Anvil Heat Gauge -->
+        <div class="heat-row">
+          <span id="heat-label">🔥 Anvil Heat: 0%</span>
+          <div class="bar-wrap" style="flex:1;margin-top:0;">
+            <div class="bar-fill" id="heat-fill" style="width:0%;background:linear-gradient(90deg,#f97316,#fbbf24);"></div>
+          </div>
+        </div>
+
+        <!-- Boosters -->
+        <div class="boosters-row">
+          <button class="booster-btn" id="btn-boost-charge">
+            <span>⚡ 2x Charge</span>
+            <span class="cnt" id="cnt-boost-charge">x2</span>
+          </button>
+          <button class="booster-btn" id="btn-boost-row">
+            <span>⚔️ Row Cleave</span>
+            <span class="cnt" id="cnt-boost-row">x2</span>
+          </button>
+          <button class="booster-btn" id="btn-boost-shuffle">
+            <span>🌟 Nova Shuffle</span>
+            <span class="cnt" id="cnt-boost-shuffle">x1</span>
+          </button>
+        </div>
+
+        <div class="grid-2" style="margin-top:8px;">
+          <button class="btn btn-fire btn-sm" id="btn-quick-trial">⚔️ Solo Trial (1 ❤️)</button>
+          <button class="btn btn-gold btn-sm" id="btn-quick-mp">👥 2–5P Raid (1 ❤️)</button>
+        </div>
+      </section>
+
+      <!-- TAB 2: SPIRITS & ARTIFACTS -->
+      <section class="tab-panel" id="tab-spirits">
+        <div class="subtabs" id="spirits-subtabs">
+          <button class="subtab active" data-sub="roster">Spirits</button>
+          <button class="subtab" data-sub="summon">Summon &amp; Album</button>
+          <button class="subtab" data-sub="artifacts">Artifacts</button>
+          <button class="subtab" data-sub="expeditions">Expeditions</button>
+        </div>
+        <div id="spirits-content"></div>
+      </section>
+
+      <!-- TAB 3: TRIALS & MULTIPLAYER (2-5 Players) -->
+      <section class="tab-panel" id="tab-trials">
+        <div id="trials-content"></div>
+      </section>
+
+      <!-- TAB 4: SEASON PASS & LIVE EVENTS -->
+      <section class="tab-panel" id="tab-pass">
+        <div class="subtabs" id="pass-subtabs">
+          <button class="subtab active" data-sub="pass">Forge Season</button>
+          <button class="subtab" data-sub="events">Live Schedule</button>
+        </div>
+        <div id="pass-content"></div>
+      </section>
+
+      <!-- TAB 5: SHOP, COSMETICS & CLUB -->
+      <section class="tab-panel" id="tab-shop">
+        <div class="subtabs" id="shop-subtabs">
+          <button class="subtab active" data-sub="shop">Shop &amp; VIP</button>
+          <button class="subtab" data-sub="cosmetics">Cosmetics</button>
+          <button class="subtab" data-sub="social">Club &amp; Ranks</button>
+        </div>
+        <div id="shop-content"></div>
+      </section>
+    </main>
+
+    <!-- Bottom Navigation -->
+    <nav class="bottom-nav">
+      <button class="nav-btn active" data-tab="forge"><span class="ico">🔥</span>Forge</button>
+      <button class="nav-btn" data-tab="spirits"><span class="ico">🦊</span>Spirits</button>
+      <button class="nav-btn" data-tab="trials"><span class="ico">👥</span>Trials/MP</button>
+      <button class="nav-btn" data-tab="pass"><span class="ico">🎟️</span>Season</button>
+      <button class="nav-btn" data-tab="shop"><span class="ico">💎</span>Shop/Club</button>
+    </nav>
+  </div>
+
+  <!-- Reusable Modal -->
+  <div class="modal-backdrop" id="modal-backdrop">
+    <div class="modal" id="modal-body"></div>
+  </div>
+
+  <!-- Toast -->
+  <div class="toast" id="toast"></div>
+
+  <script type="module" src="js/main.js"></script>
+</body>
+</html>

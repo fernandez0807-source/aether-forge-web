@@ -1,0 +1,132 @@
+{
+  "version": "1.0.0",
+  "timezone": "America/New_York",
+  "seasonAnchorMondayET": "2026-12-28",
+  "seasonLengthDays": 28,
+  "seasons": [
+    {
+      "number": 1,
+      "name": "Season of Ember & Astral",
+      "theme": "Ancient forges awaken under the winter solstice sky.",
+      "exclusiveSpiritId": "solaris_drake",
+      "exclusiveSkinId": "solar_crucible",
+      "accentColor": "#ff6b35"
+    },
+    {
+      "number": 2,
+      "name": "Tides of the Deep Forge",
+      "theme": "Sunken crucibles surge with abyssal Aether.",
+      "exclusiveSpiritId": "abyssal_leviathan",
+      "exclusiveSkinId": "astral_prism",
+      "accentColor": "#26c6ff"
+    },
+    {
+      "number": 3,
+      "name": "Verdant Monolith",
+      "theme": "Living crystal roots crack the ancient realms.",
+      "exclusiveSpiritId": "terra_colossus",
+      "exclusiveSkinId": "obsidian_core",
+      "accentColor": "#4ade80"
+    }
+  ],
+  "weeklySurgeSchedule": {
+    "startDayOfWeek": 1,
+    "startHourET": 10,
+    "boostMultiplier": 1.35,
+    "rotation": [
+      "fire",
+      "water",
+      "earth",
+      "air",
+      "aether"
+    ],
+    "names": {
+      "fire": "Ignis Surge",
+      "water": "Tidal Surge",
+      "earth": "Terra Surge",
+      "air": "Zephyr Surge",
+      "aether": "Astral Surge"
+    },
+    "weeklyChallengeTarget": 1500,
+    "weeklyChallengeRewardCrystals": 80
+  },
+  "midweekFlashSchedule": {
+    "startDayOfWeek": 3,
+    "startHourET": 18,
+    "durationHours": 48,
+    "offers": [
+      {
+        "id": "flash_legendary_egg",
+        "title": "48h Legendary Spirit Egg",
+        "description": "Guaranteed Epic or Legendary Spirit Egg + 200 Aether Crystals",
+        "originalPrice": "$14.99",
+        "salePrice": "$2.99",
+        "discountLabel": "80% OFF",
+        "crystals": 200,
+        "summonTickets": 2,
+        "guaranteedRare": true
+      },
+      {
+        "id": "flash_crystal_vault",
+        "title": "48h Flash Crystal Vault",
+        "description": "650 Aether Crystals + 3 Double Charge Boosters",
+        "originalPrice": "$19.99",
+        "salePrice": "$3.99",
+        "discountLabel": "80% OFF",
+        "crystals": 650,
+        "boosters": {
+          "doubleCharge": 3
+        }
+      }
+    ]
+  },
+  "weekendRaidSchedule": {
+    "startDayOfWeek": 5,
+    "startHourET": 17,
+    "endDayOfWeek": 0,
+    "endHourET": 23,
+    "endMinuteET": 59,
+    "clubPointMultiplier": 2,
+    "bonusCrystals": 50,
+    "name": "Weekend Realm Raid"
+  },
+  "monthlyPatchSchedule": {
+    "firstSaturday": true,
+    "rotations": [
+      {
+        "monthIndex": 0,
+        "patchVersion": "1.1.0",
+        "patchNote": "New Year balance pass: +10% Elemental Synergy charge & Solar Crucible skin spotlight.",
+        "featuredCosmetics": [
+          "skin_solar_crucible",
+          "aura_ember_halo",
+          "frame_forge_lord",
+          "trail_starlight"
+        ]
+      },
+      {
+        "monthIndex": 1,
+        "patchVersion": "1.2.0",
+        "patchNote": "Tidal balance pass: faster Water cascades & Astral Prism skin rotation.",
+        "featuredCosmetics": [
+          "skin_astral_prism",
+          "aura_tidal_mist",
+          "frame_astral_crest",
+          "trail_plasma"
+        ]
+      }
+    ]
+  },
+  "overrides": [
+    {
+      "id": "new_year_forge_2027",
+      "name": "New Year's Astral Forge Festival",
+      "description": "Holiday Override: +25% Spirit XP & Bonus Aether Crystals on every Realm Trial!",
+      "startET": "2026-12-30T00:00:00",
+      "endET": "2027-01-03T23:59:59",
+      "xpMultiplier": 1.25,
+      "bonusTrialCrystals": 15,
+      "accentColor": "#fbbf24"
+    }
+  ]
+}

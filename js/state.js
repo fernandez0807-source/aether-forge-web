@@ -1,6 +1,6 @@
-// Persistent Player State, Lives Regen, Spirits, Artifacts, Pass, Shop & Club Boss
+// Persistent Player State, Lives Regen, Dragons, Artifacts, Pass, Shop & Club Boss
 import {
-  SPIRITS_CATALOG,
+  DRAGONS_CATALOG,
   ARTIFACTS_CATALOG,
   COSMETICS_CATALOG,
   BATTLE_PASS_TIERS,
@@ -9,8 +9,10 @@ import {
   EXPEDITIONS
 } from "./data.js";
 import { getETParts } from "./events.js";
+import { DRAGON_ID_MIGRATION, STARTER_DRAGONS } from "./dragons.js";
 
-const STORAGE_KEY = "aether_forge_state_v1";
+const STORAGE_KEY = "aether_forge_state_v2";
+const LEGACY_STORAGE_KEY = "aether_forge_state_v1";
 export const MAX_LIVES = 5;
 
 function defaultState() {
@@ -27,30 +29,29 @@ function defaultState() {
     crystals: 120,
     essence: 80,
     summonTickets: 2,
-    shards: { fire: 6, water: 6, earth: 6, air: 6, aether: 4 },
-    boosters: { doubleCharge: 2, rowCleave: 2, aetherShuffle: 1 },
-    spirits: {
-      ember_fox: {
-        id: "ember_fox",
-        xp: 25,
-        stage: 1,
-        mood: 82, // 0..100: >=75 Radiant, >=45 Focused, >=20 Restless, <20 Dormant
-        lastFedAt: Date.now()
-      }
-    },
-    activeSpiritId: "ember_fox",
+    shards: { fire: 6, nature: 6, water: 6, earth: 6, storm: 6, aether: 4 },
+    boosters: { doubleCharge: 2, rowCleave: 2, aetherShuffle: 1, dragonElixir: 2 },
+    version: 2,
+    dragons: Object.fromEntries(STARTER_DRAGONS.map((id, i) => [id, {
+      id, xp: i === 0 ? 25 : 0, stage: 1, mood: 82, charge: i === 2 ? 100 : 40, lastFedAt: Date.now()
+    }])),
+    activeDragonId: "fire_pyrax",
+    team: [...STARTER_DRAGONS],
+    campaign: { unlocked: 1, stars: {} },
     artifacts: {}, // id -> { level: 1 }
     equippedArtifactId: null,
-    expeditions: {}, // spiritId -> { expId, endsAt }
+    expeditions: {}, // dragonId -> { expId, endsAt }
     collectionClaimed: [], // milestone counts
     cosmetics: {
       owned: {
+        looks: ["look_natural"],
         skins: ["skin_obsidian_core"],
         auras: ["aura_none"],
         frames: ["frame_iron"],
         trails: ["trail_sparks"]
       },
       equipped: {
+        look: "look_natural",
         skin: "skin_obsidian_core",
         aura: "aura_none",
         frame: "frame_iron",
@@ -90,7 +91,7 @@ function defaultState() {
       bossMilestonesClaimed: [],
       chat: [
         { author: "ValkyrieForge", text: "Welcome to Obsidian Guild! Hit the Titan in Realm Trials!", time: "2h ago" },
-        { author: "RuneWeaver", text: "Fire+Air Solar Flare combo melts the boss HP!", time: "45m ago" }
+        { author: "RuneWeaver", text: "My Pyrax and Verdanth took down the boss together!", time: "45m ago" }
       ]
     }
   };
@@ -105,28 +106,148 @@ export class GameState {
 
   load() {
     try {
-      const raw = localStorage.getItem(STORAGE_KEY);
+      let raw = localStorage.getItem(STORAGE_KEY);
+      let legacy = false;
+      if (!raw) {
+        raw = localStorage.getItem(LEGACY_STORAGE_KEY);
+        legacy = Boolean(raw);
+      }
       if (!raw) return defaultState();
-      const parsed = JSON.parse(raw);
+
+      const convert = (value) => {
+        if (Array.isArray(value)) return value.map(convert);
+        if (typeof value === "string") return DRAGON_ID_MIGRATION[value] || value;
+        if (value && typeof value === "object") {
+          const result = {};
+          for (const [key, val] of Object.entries(value)) {
+            let k = key.replace(/Spirit/g, "Dragon").replace(/spirit/g, "dragon");
+            k = DRAGON_ID_MIGRATION[k] || k;
+            result[k] = convert(val);
+          }
+          return result;
+        }
+        return value;
+      };
+      const source = JSON.parse(raw);
+      if (!source || typeof source !== "object" || Array.isArray(source)) throw new Error("Invalid save");
+      const parsed = legacy ? convert(source) : source;
       const def = defaultState();
-      // Shallow + nested merge so upgrades never break
-      return {
+      if (legacy && parsed.shards && parsed.shards.air !== undefined) {
+        parsed.shards.storm = (parsed.shards.storm || 0) + (Number(parsed.shards.air) || 0);
+        delete parsed.shards.air;
+      }
+
+      const dragons = {};
+      for (const [key, value] of Object.entries(parsed.dragons || {})) {
+        const id = DRAGON_ID_MIGRATION[key] || key;
+        const defn = DRAGONS_CATALOG.find(d => d.id === id);
+        if (!defn || !value || typeof value !== "object") continue;
+        const xp = Math.max(0, Number(value.xp) || 0);
+        let stage = Math.max(1, Math.min(3, Math.floor(Number(value.stage) || 1)));
+        for (let i = 0; i < 3; i++) if (xp >= defn.stages[i].xpReq) stage = Math.max(stage, i + 1);
+        dragons[id] = {
+          ...value, id, xp, stage,
+          mood: Math.max(0, Math.min(100, Number.isFinite(Number(value.mood)) ? Number(value.mood) : 80)),
+          charge: Math.max(0, Math.min(100, Number.isFinite(Number(value.charge)) && value.charge !== undefined ? Number(value.charge) : 50)),
+          lastFedAt: value.lastFedAt || Date.now()
+        };
+      }
+      if (legacy || Object.keys(dragons).length === 0) {
+        for (const id of STARTER_DRAGONS) {
+          if (!dragons[id]) dragons[id] = { ...def.dragons[id] };
+        }
+      }
+      const active = dragons[parsed.activeDragonId] ? parsed.activeDragonId : Object.keys(dragons)[0];
+      let team = [active];
+      const requested = Array.isArray(parsed.team) && !legacy ? parsed.team : [...STARTER_DRAGONS, ...Object.keys(dragons)];
+      for (const id of requested) {
+        if (team.length >= 3) break;
+        if (dragons[id] && !team.includes(id) && !(parsed.expeditions || {})[id]) team.push(id);
+      }
+      const expeditions = {};
+      for (const [id, exp] of Object.entries(parsed.expeditions || {})) {
+        if (dragons[id] && exp && EXPEDITIONS.some(e => e.id === exp.expId)) expeditions[id] = exp;
+      }
+      const cosmetics = {
+        owned: { ...def.cosmetics.owned, ...(parsed.cosmetics?.owned || {}) },
+        equipped: { ...def.cosmetics.equipped, ...(parsed.cosmetics?.equipped || {}) }
+      };
+      for (const [cat, items] of Object.entries(COSMETICS_CATALOG)) {
+        const owned = Array.isArray(cosmetics.owned[cat]) ? cosmetics.owned[cat] : [...def.cosmetics.owned[cat]];
+        cosmetics.owned[cat] = [...new Set([...def.cosmetics.owned[cat], ...owned.filter(id => items.some(i => i.id === id))])];
+      }
+      if (parsed.shop?.vipActive && !cosmetics.owned.looks.includes("look_eternal_vip")) {
+        cosmetics.owned.looks.push("look_eternal_vip");
+        if (legacy) cosmetics.equipped.look = "look_eternal_vip";
+      }
+      const result = {
         ...def,
         ...parsed,
+        version: 2,
+        dragons,
+        activeDragonId: active,
+        team,
+        expeditions,
+        campaign: {
+          unlocked: Math.max(1, Math.min(12, Number(parsed.campaign?.unlocked) || 1)),
+          stars: parsed.campaign?.stars || {}
+        },
         shards: { ...def.shards, ...(parsed.shards || {}) },
         boosters: { ...def.boosters, ...(parsed.boosters || {}) },
-        cosmetics: {
-          owned: { ...def.cosmetics.owned, ...(parsed.cosmetics?.owned || {}) },
-          equipped: { ...def.cosmetics.equipped, ...(parsed.cosmetics?.equipped || {}) }
-        },
+        cosmetics,
         pass: { ...def.pass, ...(parsed.pass || {}) },
         shop: { ...def.shop, ...(parsed.shop || {}) },
         stats: { ...def.stats, ...(parsed.stats || {}) },
         club: { ...def.club, ...(parsed.club || {}) }
       };
+      if (legacy) {
+        localStorage.setItem(STORAGE_KEY, JSON.stringify(result));
+        localStorage.removeItem(LEGACY_STORAGE_KEY);
+      }
+      return result;
     } catch {
+      try {
+        localStorage.removeItem(STORAGE_KEY);
+        localStorage.removeItem(LEGACY_STORAGE_KEY);
+      } catch {}
       return defaultState();
     }
+  }
+
+  getTeam() {
+    return this.data.team.map(id => {
+      const owned = this.data.dragons[id];
+      return owned ? { owned, def: this.getDragonDef(id) } : null;
+    }).filter(Boolean);
+  }
+
+  setLeader(id) {
+    if (!this.data.dragons[id] || this.data.expeditions[id]) return false;
+    const previous = this.data.activeDragonId;
+    let team = [...this.data.team];
+    if (team.includes(id)) {
+      team = [id, ...team.filter(x => x !== id)];
+    } else {
+      team = [id, ...team.filter(x => x !== previous)].slice(0, 3);
+    }
+    this.data.activeDragonId = id;
+    this.data.team = team;
+    this.save();
+    return true;
+  }
+
+  toggleTeam(id) {
+    if (!this.data.dragons[id] || this.data.expeditions[id]) return { ok: false, reason: "This dragon is unavailable." };
+    if (this.data.team.includes(id)) {
+      if (this.data.team.length <= 1) return { ok: false, reason: "Your team needs at least one dragon." };
+      this.data.team = this.data.team.filter(x => x !== id);
+      this.data.activeDragonId = this.data.team[0];
+    } else {
+      if (this.data.team.length >= 3) return { ok: false, reason: "Your team already has 3 dragons. Remove one first." };
+      this.data.team.push(id);
+    }
+    this.save();
+    return { ok: true };
   }
 
   save() {
@@ -247,14 +368,14 @@ export class GameState {
     return true;
   }
 
-  // Spirit helpers
-  getSpiritDef(id) {
-    return SPIRITS_CATALOG.find((s) => s.id === id);
+  // Dragon helpers
+  getDragonDef(id) {
+    return DRAGONS_CATALOG.find((s) => s.id === id);
   }
 
-  getActiveSpirit() {
-    const owned = this.data.spirits[this.data.activeSpiritId] || Object.values(this.data.spirits)[0];
-    const def = this.getSpiritDef(owned.id);
+  getActiveDragon() {
+    const owned = this.data.dragons[this.data.activeDragonId] || Object.values(this.data.dragons)[0];
+    const def = this.getDragonDef(owned.id);
     const stageDef = def.stages[owned.stage - 1];
     return { owned, def, stageDef, moodInfo: this.getMoodInfo(owned.mood) };
   }
@@ -267,7 +388,7 @@ export class GameState {
   }
 
   getCollectionPowerBonus() {
-    const count = Object.keys(this.data.spirits).length;
+    const count = Object.keys(this.data.dragons).length;
     let bonus = 0;
     for (const m of COLLECTION_MILESTONES) {
       if (count >= m.count) bonus = m.powerBonus;
@@ -275,20 +396,20 @@ export class GameState {
     return bonus;
   }
 
-  getSpiritPower(id) {
-    const owned = this.data.spirits[id];
+  getDragonPower(id) {
+    const owned = this.data.dragons[id];
     if (!owned) return 0;
-    const def = this.getSpiritDef(id);
+    const def = this.getDragonDef(id);
     const stageDef = def.stages[owned.stage - 1];
     const moodMult = this.getMoodInfo(owned.mood).mult;
     const colBonus = 1 + this.getCollectionPowerBonus();
     return Math.round(def.basePower * stageDef.powerMult * moodMult * colBonus);
   }
 
-  chargeActiveSpirit(xpGain, matchedFavElement = false) {
-    const s = this.data.spirits[this.data.activeSpiritId];
+  chargeActiveDragon(xpGain, matchedFavElement = false) {
+    const s = this.data.dragons[this.data.activeDragonId];
     if (!s) return { evolved: false };
-    const def = this.getSpiritDef(s.id);
+    const def = this.getDragonDef(s.id);
     s.xp += Math.round(xpGain);
     if (matchedFavElement) {
       s.mood = Math.min(100, s.mood + 2);
@@ -299,16 +420,16 @@ export class GameState {
       evolved = true;
     }
     this.save();
-    return { evolved, newStage: s.stage, spiritName: def.stages[s.stage - 1].name };
+    return { evolved, newStage: s.stage, dragonName: def.stages[s.stage - 1].name };
   }
 
-  feedSpirit(id) {
-    const s = this.data.spirits[id];
+  feedDragon(id) {
+    const s = this.data.dragons[id];
     if (!s || this.data.essence < 25) return false;
     this.data.essence -= 25;
     s.mood = Math.min(100, s.mood + 25);
     s.xp += 18;
-    const def = this.getSpiritDef(id);
+    const def = this.getDragonDef(id);
     while (s.stage < def.stages.length && s.xp >= def.stages[s.stage].xpReq) {
       s.stage += 1;
     }
@@ -316,10 +437,10 @@ export class GameState {
     return true;
   }
 
-  speedEvolveSpirit(id, cost = 60) {
-    const s = this.data.spirits[id];
+  speedEvolveDragon(id, cost = 60) {
+    const s = this.data.dragons[id];
     if (!s || this.data.crystals < cost) return false;
-    const def = this.getSpiritDef(id);
+    const def = this.getDragonDef(id);
     if (s.stage >= def.stages.length) return false;
     this.data.crystals -= cost;
     s.xp = Math.max(s.xp, def.stages[s.stage].xpReq);
@@ -328,8 +449,8 @@ export class GameState {
     return true;
   }
 
-  // Spirit Summon (Gacha / Collection)
-  summonSpirit(useTicket = true, guaranteedRare = false) {
+  // Dragon Summon (Gacha / Collection)
+  summonDragon(useTicket = true, guaranteedRare = false) {
     if (useTicket) {
       if (this.data.summonTickets <= 0) return null;
       this.data.summonTickets -= 1;
@@ -347,11 +468,11 @@ export class GameState {
       else if (roll < 0.28) targetRarity = "Epic";
       else if (roll < 0.62) targetRarity = "Rare";
     }
-    const pool = SPIRITS_CATALOG.filter((s) => s.rarity === targetRarity);
+    const pool = DRAGONS_CATALOG.filter((s) => s.rarity === targetRarity && !s.exclusive);
     const chosen = pool[Math.floor(Math.random() * pool.length)];
-    const isNew = !this.data.spirits[chosen.id];
+    const isNew = !this.data.dragons[chosen.id];
     if (isNew) {
-      this.data.spirits[chosen.id] = {
+      this.data.dragons[chosen.id] = {
         id: chosen.id,
         xp: 0,
         stage: 1,
@@ -359,23 +480,23 @@ export class GameState {
         lastFedAt: Date.now()
       };
     } else {
-      // Duplicate converts to massive Spirit XP + Essence
-      this.data.spirits[chosen.id].xp += 65;
+      // Duplicate converts to massive Dragon XP + Essence
+      this.data.dragons[chosen.id].xp += 65;
       this.data.essence += 50;
-      const s = this.data.spirits[chosen.id];
+      const s = this.data.dragons[chosen.id];
       while (s.stage < chosen.stages.length && s.xp >= chosen.stages[s.stage].xpReq) {
         s.stage += 1;
       }
     }
     this.addPassXp(25);
     this.save();
-    return { spirit: chosen, isNew };
+    return { dragon: chosen, isNew };
   }
 
   claimCollectionMilestone(count) {
     const m = COLLECTION_MILESTONES.find((x) => x.count === count);
     if (!m) return false;
-    if (Object.keys(this.data.spirits).length < count) return false;
+    if (Object.keys(this.data.dragons).length < count) return false;
     if (this.data.collectionClaimed.includes(count)) return false;
     this.data.collectionClaimed.push(count);
     this.data.crystals += m.rewardCrystals;
@@ -404,13 +525,14 @@ export class GameState {
   }
 
   // Offline Expeditions (Original Mechanic #4)
-  startExpedition(spiritId, expId) {
-    if (spiritId === this.data.activeSpiritId) return { ok: false, reason: "Unequip spirit first or pick an idle spirit." };
-    if (!this.data.spirits[spiritId]) return { ok: false, reason: "Spirit not owned." };
-    if (this.data.expeditions[spiritId]) return { ok: false, reason: "Already on expedition." };
+  startExpedition(dragonId, expId) {
+    if (dragonId === this.data.activeDragonId) return { ok: false, reason: "Unequip dragon first or pick an idle dragon." };
+    if (!this.data.dragons[dragonId]) return { ok: false, reason: "Dragon not owned." };
+    if (this.data.team.includes(dragonId)) return { ok: false, reason: "Remove this dragon from your battle team first." };
+    if (this.data.expeditions[dragonId]) return { ok: false, reason: "Already on expedition." };
     const exp = EXPEDITIONS.find((e) => e.id === expId);
     if (!exp) return { ok: false, reason: "Invalid expedition." };
-    this.data.expeditions[spiritId] = {
+    this.data.expeditions[dragonId] = {
       expId,
       endsAt: Date.now() + exp.durationSec * 1000
     };
@@ -418,21 +540,21 @@ export class GameState {
     return { ok: true };
   }
 
-  claimExpedition(spiritId, instantWithAdOrCrystals = false) {
-    const active = this.data.expeditions[spiritId];
+  claimExpedition(dragonId, instantWithAdOrCrystals = false) {
+    const active = this.data.expeditions[dragonId];
     if (!active) return null;
     if (!instantWithAdOrCrystals && Date.now() < active.endsAt) return null;
     const exp = EXPEDITIONS.find((e) => e.id === active.expId);
-    const def = this.getSpiritDef(spiritId);
+    const def = this.getDragonDef(dragonId);
     this.data.essence += exp.essence;
     this.data.shards[def.element] = (this.data.shards[def.element] || 0) + exp.shards;
     if (exp.crystals) this.data.crystals += exp.crystals;
-    const s = this.data.spirits[spiritId];
+    const s = this.data.dragons[dragonId];
     if (s) {
-      s.xp += exp.spiritXp;
+      s.xp += exp.dragonXp;
       while (s.stage < def.stages.length && s.xp >= def.stages[s.stage].xpReq) s.stage += 1;
     }
-    delete this.data.expeditions[spiritId];
+    delete this.data.expeditions[dragonId];
     this.addPassXp(20);
     this.save();
     return exp;
@@ -466,11 +588,11 @@ export class GameState {
       if (!this.data.cosmetics.owned[rew.category].includes(rew.id)) {
         this.data.cosmetics.owned[rew.category].push(rew.id);
       }
-    } else if (rew.type === "spirit") {
-      if (!this.data.spirits[rew.id]) {
-        this.data.spirits[rew.id] = { id: rew.id, xp: 0, stage: 1, mood: 90, lastFedAt: Date.now() };
+    } else if (rew.type === "dragon") {
+      if (!this.data.dragons[rew.id]) {
+        this.data.dragons[rew.id] = { id: rew.id, xp: 0, stage: 1, mood: 90, lastFedAt: Date.now() };
       } else {
-        this.data.spirits[rew.id].xp += 100;
+        this.data.dragons[rew.id].xp += 100;
       }
     }
   }
@@ -491,7 +613,7 @@ export class GameState {
       this.data.crystals -= item.price;
       ownedList.push(id);
     }
-    const eqKey = category === "skins" ? "skin" : category === "auras" ? "aura" : category === "frames" ? "frame" : "trail";
+    const eqKey = category === "looks" ? "look" : category === "skins" ? "skin" : category === "auras" ? "aura" : category === "frames" ? "frame" : "trail";
     this.data.cosmetics.equipped[eqKey] = id;
     this.save();
     return { ok: true };
@@ -508,11 +630,13 @@ export class GameState {
       this.data.lives = MAX_LIVES;
       this.data.boosters.doubleCharge += p.boosters.doubleCharge;
       this.data.boosters.rowCleave += p.boosters.rowCleave;
-      if (!this.data.spirits[p.spiritId]) {
-        this.data.spirits[p.spiritId] = { id: p.spiritId, xp: 40, stage: 1, mood: 95, lastFedAt: Date.now() };
+      this.data.boosters.dragonElixir = (this.data.boosters.dragonElixir || 0) + (p.boosters.dragonElixir || 0);
+      if (this.data.team.length < 3) this.data.team.push(p.dragonId);
+      if (!this.data.dragons[p.dragonId]) {
+        this.data.dragons[p.dragonId] = { id: p.dragonId, xp: 40, stage: 1, mood: 95, lastFedAt: Date.now() };
       }
       this.save();
-      return { ok: true, msg: "Founder's Pack unlocked! +500 Crystals, Kael spirit & First Purchase 2x Bonus armed!" };
+      return { ok: true, msg: "Founder's Pack unlocked! +500 Crystals, Kaeldrak dragon & First Purchase 2x Bonus armed!" };
     }
 
     if (packId === "season_pass_premium") {
@@ -533,8 +657,10 @@ export class GameState {
       }
       this.data.cosmetics.equipped.skin = "skin_eternal_flame";
       this.data.cosmetics.equipped.frame = "frame_eternal_vip";
+      if (!this.data.cosmetics.owned.looks.includes("look_eternal_vip")) this.data.cosmetics.owned.looks.push("look_eternal_vip");
+      this.data.cosmetics.equipped.look = "look_eternal_vip";
       this.save();
-      return { ok: true, msg: "Eternal Forge VIP activated! No ads, 2x life regen, VIP skin & +30 daily crystals." };
+      return { ok: true, msg: "Eternal Forge VIP activated! No ads, 2x life regen, exclusive VIP dragon look & +30 daily crystals." };
     }
 
     if (packId === "flash_offer" && liveEvents?.flashOffer?.offer) {
@@ -607,14 +733,22 @@ export class GameState {
   }
 
   getPublicProfile() {
-    const { owned, def, stageDef } = this.getActiveSpirit();
+    const { owned, def, stageDef } = this.getActiveDragon();
+    const frame = COSMETICS_CATALOG.frames.find(f => f.id === this.data.cosmetics.equipped.frame);
+    const aura = COSMETICS_CATALOG.auras.find(a => a.id === this.data.cosmetics.equipped.aura);
     return {
       name: this.data.playerName,
-      spiritName: def.name,
-      spiritIcon: stageDef.icon,
-      spiritElement: def.element,
-      spiritStage: owned.stage,
-      power: this.getSpiritPower(owned.id),
+      dragonId: def.id,
+      dragonName: def.name,
+      look: this.data.cosmetics.equipped.look,
+      trail: this.data.cosmetics.equipped.trail,
+      frameColor: frame?.border || "#64748b",
+      auraColor: aura && aura.id !== "aura_none" ? aura.color : "",
+      team: this.getTeam().map(({owned, def}) => ({ id: def.id, stage: owned.stage, power: this.getDragonPower(def.id) })),
+      dragonIcon: stageDef.icon,
+      dragonElement: def.element,
+      dragonStage: owned.stage,
+      power: this.getDragonPower(owned.id),
       frame: this.data.cosmetics.equipped.frame,
       aura: this.data.cosmetics.equipped.aura,
       skin: this.data.cosmetics.equipped.skin,

@@ -4,7 +4,7 @@
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover" />
   <meta name="theme-color" content="#090c18" />
-  <title>Aether Forge — Elemental Match-3 & Spirit Crafting</title>
+  <title>Aether Forge — Elemental Dragon Battles</title>
   <link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'><text y='.9em' font-size='90'>🔥</text></svg>" />
   <link rel="stylesheet" href="styles.css" />
   <script src="https://cdn.jsdelivr.net/npm/peerjs@1.5.4/dist/peerjs.min.js"></script>
@@ -37,71 +37,59 @@
     </div>
 
     <main>
-      <!-- TAB 1: FORGE (Core Match-3 Board + Active Trial/MP HUD) -->
+      <!-- TAB 1: FORGE (Dragon battle + rune board) -->
       <section class="tab-panel active" id="tab-forge">
-        <div class="spirit-strip" id="active-spirit-strip"></div>
+        <div class="battle-shell" id="battle-shell">
+          <canvas id="battle-canvas" aria-label="Dragon battle. Tap a fully charged dragon to use its ability."></canvas>
 
-        <!-- Active Solo Trial or Multiplayer Live HUD -->
-        <div class="trial-hud" id="trial-hud">
-          <div class="trial-row">
-            <span id="trial-mode-label">⚔️ Realm Trial</span>
-            <span id="trial-counter">12 moves</span>
-          </div>
-          <div class="trial-row" style="margin-top:4px;font-size:12px;">
-            <span id="trial-score-label">Score: 0</span>
-            <span id="trial-target-label">Rival: 950</span>
-          </div>
-          <div class="mp-live-bars" id="mp-live-bars"></div>
-          <div class="row" style="margin-top:6px;">
-            <button class="btn btn-gold btn-sm" id="btn-mp-revive" style="display:none;">🎬 Ad Surge (+250)</button>
-            <button class="btn btn-ghost btn-sm" id="btn-leave-trial">Exit Trial</button>
-          </div>
         </div>
 
-        <!-- Board Shell (styled by equipped Forge Skin) -->
+        <div class="dragon-strip sr-only" id="active-dragon-strip"></div>
+        <div class="battle-info-row">
+          <button class="element-cycle" id="element-cycle" title="Elemental advantages"></button>
+          <button class="mini-feed" id="btn-feed-main" title="Feed leader 25 Essence">✨ Feed</button>
+          <div class="quick-actions" id="quick-actions">
+            <button class="btn btn-fire btn-sm" id="btn-quick-trial">⚔️ Trial</button>
+            <button class="btn btn-gold btn-sm" id="btn-quick-mp">👥 2–5P</button>
+          </div>
+          <div class="trial-hud" id="trial-hud">
+            <div class="trial-row">
+              <span id="trial-mode-label">⚔️ Realm Trial</span>
+              <span id="trial-counter">12 moves</span>
+              <span id="trial-score-label">Score: 0</span>
+              <span id="trial-target-label"></span>
+              <button class="btn btn-gold btn-sm" id="btn-mp-revive" style="display:none;">🎬 Revive</button>
+              <button class="btn btn-ghost btn-sm" id="btn-leave-trial">Exit</button>
+            </div>
+            <div class="mp-live-bars" id="mp-live-bars"></div>
+          </div>
+
+        </div>
+
+        <div class="heat-row" hidden>
+          <span id="heat-label">🔥 0%</span>
+          <div class="bar-wrap"><div class="bar-fill" id="heat-fill"></div></div>
+        </div>
         <div class="board-shell skin-obsidian" id="board-shell">
           <canvas id="forge-canvas"></canvas>
         </div>
 
-        <!-- Anvil Heat Gauge -->
-        <div class="heat-row">
-          <span id="heat-label">🔥 Anvil Heat: 0%</span>
-          <div class="bar-wrap" style="flex:1;margin-top:0;">
-            <div class="bar-fill" id="heat-fill" style="width:0%;background:linear-gradient(90deg,#f97316,#fbbf24);"></div>
-          </div>
-        </div>
-
-        <!-- Boosters -->
-        <div class="boosters-row">
-          <button class="booster-btn" id="btn-boost-charge">
-            <span>⚡ 2x Charge</span>
-            <span class="cnt" id="cnt-boost-charge">x2</span>
-          </button>
-          <button class="booster-btn" id="btn-boost-row">
-            <span>⚔️ Row Cleave</span>
-            <span class="cnt" id="cnt-boost-row">x2</span>
-          </button>
-          <button class="booster-btn" id="btn-boost-shuffle">
-            <span>🌟 Nova Shuffle</span>
-            <span class="cnt" id="cnt-boost-shuffle">x1</span>
-          </button>
-        </div>
-
-        <div class="grid-2" style="margin-top:8px;">
-          <button class="btn btn-fire btn-sm" id="btn-quick-trial">⚔️ Solo Trial (1 ❤️)</button>
-          <button class="btn btn-gold btn-sm" id="btn-quick-mp">👥 2–5P Raid (1 ❤️)</button>
+        <div class="combat-controls">
+          <button class="booster-btn" id="btn-boost-elixir"><span>🧪 Elixir</span><span class="cnt" id="cnt-boost-elixir">x2</span></button>
+          <button class="booster-btn" id="btn-boost-charge"><span>⚡ 2x Charge</span><span class="cnt" id="cnt-boost-charge">x2</span></button>
+          <button class="booster-btn" id="btn-boost-row"><span>⚔️ Row Cleave</span><span class="cnt" id="cnt-boost-row">x2</span></button>
+          <button class="booster-btn" id="btn-boost-shuffle"><span>🌟 Nova</span><span class="cnt" id="cnt-boost-shuffle">x1</span></button>
         </div>
       </section>
-
-      <!-- TAB 2: SPIRITS & ARTIFACTS -->
-      <section class="tab-panel" id="tab-spirits">
-        <div class="subtabs" id="spirits-subtabs">
-          <button class="subtab active" data-sub="roster">Spirits</button>
-          <button class="subtab" data-sub="summon">Summon &amp; Album</button>
+      <!-- TAB 2: DRAGONS & ARTIFACTS -->
+      <section class="tab-panel" id="tab-dragons">
+        <div class="subtabs" id="dragons-subtabs">
+          <button class="subtab active" data-sub="roster" >My Team</button>
+          <button class="subtab" data-sub="summon">Dragon Eggs</button>
           <button class="subtab" data-sub="artifacts">Artifacts</button>
           <button class="subtab" data-sub="expeditions">Expeditions</button>
         </div>
-        <div id="spirits-content"></div>
+        <div id="dragons-content"></div>
       </section>
 
       <!-- TAB 3: TRIALS & MULTIPLAYER (2-5 Players) -->
@@ -131,9 +119,9 @@
 
     <!-- Bottom Navigation -->
     <nav class="bottom-nav">
-      <button class="nav-btn active" data-tab="forge"><span class="ico">🔥</span>Forge</button>
-      <button class="nav-btn" data-tab="spirits"><span class="ico">🦊</span>Spirits</button>
-      <button class="nav-btn" data-tab="trials"><span class="ico">👥</span>Trials/MP</button>
+      <button class="nav-btn active" data-tab="forge"><span class="ico">🔥</span>Battle</button>
+      <button class="nav-btn" data-tab="dragons"><span class="ico" id="nav-dragon"></span>Dragon Lair</button>
+      <button class="nav-btn" data-tab="trials"><span class="ico">👥</span>Realm/MP</button>
       <button class="nav-btn" data-tab="pass"><span class="ico">🎟️</span>Season</button>
       <button class="nav-btn" data-tab="shop"><span class="ico">💎</span>Shop/Club</button>
     </nav>

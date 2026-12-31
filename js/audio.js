@@ -86,6 +86,28 @@ class SoundEngine {
     });
   }
 
+  dragonAttack(element) {
+    const f = { fire: 180, nature: 320, earth: 110, storm: 650, water: 390, aether: 520 }[element] || 300;
+    this.tone(f, .18, element === "storm" ? "sawtooth" : "triangle", .045, 0, f * .55);
+  }
+
+  dragonAbility(element) {
+    const patterns = {
+      fire: [[160,70,"sawtooth"],[240,90,"sawtooth"]],
+      nature: [[280,560,"triangle"],[420,840,"sine"]],
+      earth: [[110,40,"sawtooth"],[80,35,"square"]],
+      storm: [[900,180,"sawtooth"],[1200,240,"square"]],
+      water: [[700,350,"sine"],[1000,500,"triangle"]],
+      aether: [[400,1200,"sine"],[600,1600,"triangle"]]
+    };
+    (patterns[element] || patterns.aether).forEach(([a,b,type],i) => this.tone(a,.5,type,.075,i*.08,b));
+    [523.25,659.25,783.99].forEach((f,i)=>this.tone(f,.22,"triangle",.05,.12+i*.06));
+  }
+
+  enemyHit() {
+    this.tone(130,.22,"sawtooth",.055,0,65);
+  }
+
   click() {
     this.tone(620, 0.05, "sine", 0.06);
   }

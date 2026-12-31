@@ -1,5 +1,5 @@
 {
-  "version": "1.0.0",
+  "version": "2.0.0",
   "timezone": "America/New_York",
   "seasonAnchorMondayET": "2026-12-28",
   "seasonLengthDays": 28,
@@ -7,24 +7,24 @@
     {
       "number": 1,
       "name": "Season of Ember & Astral",
-      "theme": "Ancient forges awaken under the winter solstice sky.",
-      "exclusiveSpiritId": "solaris_drake",
+      "theme": "Ancient forges awaken, and ember dragons rise from their eggs.",
+      "exclusiveDragonId": "aether_aurel",
       "exclusiveSkinId": "solar_crucible",
       "accentColor": "#ff6b35"
     },
     {
       "number": 2,
       "name": "Tides of the Deep Forge",
-      "theme": "Sunken crucibles surge with abyssal Aether.",
-      "exclusiveSpiritId": "abyssal_leviathan",
+      "theme": "Tidal dragons gather above the sunken crucibles.",
+      "exclusiveDragonId": "water_thalassyn",
       "exclusiveSkinId": "astral_prism",
       "accentColor": "#26c6ff"
     },
     {
       "number": 3,
       "name": "Verdant Monolith",
-      "theme": "Living crystal roots crack the ancient realms.",
-      "exclusiveSpiritId": "terra_colossus",
+      "theme": "Elder dragons return to the living crystal realms.",
+      "exclusiveDragonId": "earth_orynth",
       "exclusiveSkinId": "obsidian_core",
       "accentColor": "#4ade80"
     }
@@ -35,17 +35,19 @@
     "boostMultiplier": 1.35,
     "rotation": [
       "fire",
-      "water",
+      "nature",
       "earth",
-      "air",
+      "storm",
+      "water",
       "aether"
     ],
     "names": {
-      "fire": "Ignis Surge",
-      "water": "Tidal Surge",
-      "earth": "Terra Surge",
-      "air": "Zephyr Surge",
-      "aether": "Astral Surge"
+      "fire": "Fire Dragon Surge",
+      "nature": "Nature Dragon Surge",
+      "earth": "Earth Dragon Surge",
+      "storm": "Storm Dragon Surge",
+      "water": "Water Dragon Surge",
+      "aether": "Aether Dragon Surge"
     },
     "weeklyChallengeTarget": 1500,
     "weeklyChallengeRewardCrystals": 80
@@ -57,8 +59,8 @@
     "offers": [
       {
         "id": "flash_legendary_egg",
-        "title": "48h Legendary Spirit Egg",
-        "description": "Guaranteed Epic or Legendary Spirit Egg + 200 Aether Crystals",
+        "title": "48h Legendary Dragon Egg",
+        "description": "Guaranteed Epic or Legendary Dragon Egg + 200 Aether Crystals",
         "originalPrice": "$14.99",
         "salePrice": "$2.99",
         "discountLabel": "80% OFF",
@@ -69,13 +71,14 @@
       {
         "id": "flash_crystal_vault",
         "title": "48h Flash Crystal Vault",
-        "description": "650 Aether Crystals + 3 Double Charge Boosters",
+        "description": "650 Aether Crystals + 3 Double Charge Boosters + 2 Dragon Elixirs",
         "originalPrice": "$19.99",
         "salePrice": "$3.99",
         "discountLabel": "80% OFF",
         "crystals": 650,
         "boosters": {
-          "doubleCharge": 3
+          "doubleCharge": 3,
+          "dragonElixir": 2
         }
       }
     ]
@@ -98,6 +101,7 @@
         "patchVersion": "1.1.0",
         "patchNote": "New Year balance pass: +10% Elemental Synergy charge & Solar Crucible skin spotlight.",
         "featuredCosmetics": [
+          "look_obsidian",
           "skin_solar_crucible",
           "aura_ember_halo",
           "frame_forge_lord",
@@ -107,8 +111,9 @@
       {
         "monthIndex": 1,
         "patchVersion": "1.2.0",
-        "patchNote": "Tidal balance pass: faster Water cascades & Astral Prism skin rotation.",
+        "patchNote": "Tidal balance pass: Water dragon spotlight & Rose Quartz dragon scales.",
         "featuredCosmetics": [
+          "look_rose",
           "skin_astral_prism",
           "aura_tidal_mist",
           "frame_astral_crest",
@@ -121,7 +126,7 @@
     {
       "id": "new_year_forge_2027",
       "name": "New Year's Astral Forge Festival",
-      "description": "Holiday Override: +25% Spirit XP & Bonus Aether Crystals on every Realm Trial!",
+      "description": "Holiday Override: +25% Dragon XP & Bonus Aether Crystals on every Realm Trial!",
       "startET": "2026-12-30T00:00:00",
       "endET": "2027-01-03T23:59:59",
       "xpMultiplier": 1.25,

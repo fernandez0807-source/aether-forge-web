@@ -4,10 +4,10 @@
 // 2) Local Pass-and-Play Fallback (2-5 players taking turns on one phone)
 
 const AI_NAMES = [
-  { name: "ValkyrieAI", spiritName: "Aurelius", spiritIcon: "☀️🐲", spiritElement: "aether", spiritStage: 2, frame: "frame_astral_crest", aura: "aura_astral_ring", vip: true,  power: 240 },
-  { name: "CinderBot",  spiritName: "Pyra",     spiritIcon: "🔥🦊", spiritElement: "fire",   spiritStage: 2, frame: "frame_forge_lord",   aura: "aura_ember_halo",  vip: false, power: 190 },
-  { name: "TideAI",     spiritName: "Nereia",   spiritIcon: "💧🐙", spiritElement: "water",  spiritStage: 2, frame: "frame_iron",         aura: "aura_tidal_mist",  vip: false, power: 185 },
-  { name: "TerraBot",   spiritName: "Oryn",     spiritIcon: "💎🗿", spiritElement: "earth",  spiritStage: 2, frame: "frame_forge_lord",   aura: "aura_none",        vip: false, power: 205 }
+  { name: "ValkyrieAI", dragonName: "Aurelion", dragonId: "aether_aurel", dragonIcon: "🐉", team: [{id:"aether_aurel",stage:2,power:240},{id:"fire_pyrax",stage:1,power:120},{id:"storm_volthar",stage:1,power:130}], dragonElement: "aether", dragonStage: 2, frame: "frame_astral_crest", aura: "aura_astral_ring", vip: true,  power: 240 },
+  { name: "CinderBot",  dragonName: "Pyrax",     dragonId: "fire_pyrax", dragonIcon: "🐉", team: [{id:"fire_pyrax",stage:2,power:190},{id:"nature_verdanth",stage:1,power:115},{id:"water_glacira",stage:1,power:110}], dragonElement: "fire",   dragonStage: 2, frame: "frame_forge_lord",   aura: "aura_ember_halo",  vip: false, power: 190 },
+  { name: "TideAI",     dragonName: "Glacira",   dragonId: "water_glacira", dragonIcon: "🐉", team: [{id:"water_glacira",stage:2,power:185},{id:"storm_volthar",stage:1,power:130},{id:"nature_verdanth",stage:1,power:115}], dragonElement: "water",  dragonStage: 2, frame: "frame_iron",         aura: "aura_tidal_mist",  vip: false, power: 185 },
+  { name: "TerraBot",   dragonName: "Orynth",     dragonId: "earth_orynth", dragonIcon: "🐉", team: [{id:"earth_orynth",stage:2,power:205},{id:"fire_pyrax",stage:1,power:120},{id:"aether_luminar",stage:1,power:135}], dragonElement: "earth",  dragonStage: 2, frame: "frame_forge_lord",   aura: "aura_none",        vip: false, power: 205 }
 ];
 
 function genRoomCode() {
@@ -268,12 +268,52 @@ export class MultiplayerManager {
     } else if (msg.type === "score") {
       const p = this.room.players.find((x) => x.id === msg.playerId);
       if (p) {
-        p.score = msg.score;
+        if (this.room.status !== "playing") return;
+        const score = Number(msg.score);
+        if (!Number.isFinite(score)) return;
+        p.score = Math.max(0, Math.round(score));
         if (msg.revived) p.revived = true;
+        if (!this.checkOnlineCompletion()) {
+          this.broadcastFromHost({ type: "state", room: this.room });
+          this.emit();
+        }
+      }
+    } else if (msg.type === "ability") {
+      const p = this.room.players.find(x => x.id === msg.playerId);
+      if (p && this.room.status === "playing") {
+        p.abilityCount = (p.abilityCount || 0) + 1;
+        p.lastAbility = String(msg.name || "").slice(0,60);
+        p.abilityDragon = msg.dragonId;
         this.broadcastFromHost({ type: "state", room: this.room });
         this.emit();
       }
     }
+  }
+
+  reportAbility(dragonId, name) {
+    if (this.room && this.role !== "local") this.sendToHost({type:"ability",playerId:this.myId,dragonId,name});
+  }
+
+  checkOnlineCompletion() {
+    if (!this.room || this.room.status !== "playing") return false;
+    if (this.room.mode === "coop") {
+      const total=this.room.players.reduce((s,p)=>s+p.score,0);
+      if(total>=this.room.coopTarget){this.endOnlineMatch();return true;}
+    } else {
+      const winner=this.room.players.find(p=>p.score>=3000);
+      if(winner){this.room.winnerId=winner.id;this.endOnlineMatch();return true;}
+    }
+    return false;
+  }
+
+  endOnlineMatch() {
+    if(!this.room || this.room.status!=="playing")return;
+    this.room.status="finished";
+    if(this.timerId)clearInterval(this.timerId);
+    this.timerId=null;
+    this.broadcastFromHost({type:"state",room:this.room});
+    this.emit();
+    this.cb.onMatchEnd?.(this.buildResults());
   }
 
   handleGuestMessage(msg) {
@@ -336,8 +376,9 @@ export class MultiplayerManager {
     this.fillWithAI();
     this.room.status = "playing";
     this.room.seed = Math.floor(Math.random() * 1e9);
-    this.room.timeLeft = 60;
-    this.room.coopTarget = this.room.players.length * 900;
+    this.room.timeLeft = 90;
+    this.room.coopTarget = this.room.players.length * 1200;
+    this.room.winnerId = null;
     for (const p of this.room.players) {
       p.score = 0;
       p.revived = false;
@@ -358,9 +399,10 @@ export class MultiplayerManager {
       // AI players score smoothly
       for (const p of this.room.players) {
         if (p.isAI && Math.random() < 0.55) {
-          p.score += Math.round(35 + Math.random() * 65);
+          p.score += Math.round(20 + Math.random() * 35);
         }
       }
+      if (this.checkOnlineCompletion()) return;
       if (this.room.timeLeft <= 0) {
         this.room.timeLeft = 0;
         this.room.status = "finished";
@@ -430,8 +472,12 @@ export class MultiplayerManager {
         isAI: false,
         score: 0,
         revived: false,
-        spiritName: i === 0 ? hostProfile.spiritName || "Pyra" : ["Nereia", "Bramble", "Vesper", "Lumina"][(i - 1) % 4],
-        spiritIcon: i === 0 ? hostProfile.spiritIcon || "🦊" : ["🐙", "🐢", "🦉", "🦋"][(i - 1) % 4],
+        dragonName: i === 0 ? hostProfile.dragonName || "Pyrax" : ["Glacira", "Verdanth", "Volthar", "Luminar"][(i - 1) % 4],
+        dragonId: i === 0 ? hostProfile.dragonId || "fire_pyrax" : ["water_glacira","nature_verdanth","storm_volthar","aether_luminar"][(i-1)%4],
+        dragonStage: i === 0 ? hostProfile.dragonStage || 1 : 1,
+        look: i === 0 ? hostProfile.look || "look_natural" : "look_natural",
+        dragonIcon: "🐉",
+        team: i === 0 ? hostProfile.team : undefined,
         frame: i === 0 ? hostProfile.frame || "frame_iron" : "frame_iron",
         aura: i === 0 ? hostProfile.aura || "aura_none" : "aura_none",
         vip: i === 0 ? Boolean(hostProfile.vip) : false

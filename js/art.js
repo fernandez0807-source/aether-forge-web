@@ -23,7 +23,7 @@ export function dragonByName(name) {
   return DRAGONS_CATALOG.find(d => d.name === name) || DRAGONS_CATALOG[0];
 }
 
-export function drawDragon(ctx, x, y, size, opts = {}) {
+function drawDragonProcedural(ctx, x, y, size, opts = {}) {
   const def = typeof opts.id === "string"
     ? DRAGONS_CATALOG.find(d => d.id === opts.id) || DRAGONS_CATALOG[0]
     : DRAGONS_CATALOG[0];
@@ -244,7 +244,7 @@ export function playerDragon(p, size = 40) {
     dragonPortrait(id, p.dragonStage || 1, size, look) + '</span>';
 }
 
-export function drawEnemy(ctx, x, y, size, enemy, t = 0, opts = {}) {
+function drawEnemyProcedural(ctx, x, y, size, enemy, t = 0, opts = {}) {
   if (!enemy) return;
   const color = (ELEMENTS[enemy.element] || ELEMENTS.aether).color;
   ctx.save();
@@ -324,5 +324,220 @@ export function drawGlyph(ctx, element, x, y, r, color) {
     aether: "M0 -10 L3 -3 L10 0 L3 3 L0 10 L-3 3 L-10 0 L-3 -3Z"
   };
   ctx.stroke(new Path2D(glyphs[element] || glyphs.aether));
+  ctx.restore();
+}
+
+
+// ---- Cartoon sprite art -------------------------------------------------
+// Generated cartoon character sprites (transparent WebP). Stage-specific art
+// exists for the six core dragons; the other four reuse their drake art with
+// stage scaling plus elder glow/crown overlays.
+const SPRITE_STAGES = {
+  fire_pyrax: [1, 2, 3], nature_verdanth: [1, 2, 3], water_glacira: [1, 2, 3],
+  earth_orynth: [1, 2, 3], storm_volthar: [1, 2, 3], aether_luminar: [1, 2, 3],
+  fire_kaeldrak: [2], water_thalassyn: [2], aether_aurel: [2], storm_seraphis: [2]
+};
+const ENEMY_SPRITES = { fire: "enemy_fire", nature: "enemy_nature" };
+const spriteImages = new Map();
+const tintCache = new Map();
+let artReadyQueued = false;
+
+function notifyArtReady() {
+  if (artReadyQueued || typeof window === "undefined") return;
+  artReadyQueued = true;
+  setTimeout(() => {
+    artReadyQueued = false;
+    cache.clear();
+    window.dispatchEvent(new Event("aether-art-ready"));
+  }, 30);
+}
+
+function loadSprite(name) {
+  if (typeof Image === "undefined") return null;
+  let img = spriteImages.get(name);
+  if (!img) {
+    img = new Image();
+    img.decoding = "async";
+    img.onload = notifyArtReady;
+    img.src = "assets/dragons/" + name + ".webp";
+    spriteImages.set(name, img);
+  }
+  return img.complete && img.naturalWidth ? img : null;
+}
+
+export function preloadSprites() {
+  for (const [id, stages] of Object.entries(SPRITE_STAGES)) for (const st of stages) loadSprite(id + "_" + st);
+  for (const name of Object.values(ENEMY_SPRITES)) loadSprite(name);
+}
+
+function dragonSprite(id, stage) {
+  const stages = SPRITE_STAGES[id];
+  if (!stages) return null;
+  const st = stages.includes(stage) ? stage : 2;
+  return loadSprite(id + "_" + st);
+}
+
+// Cosmetic looks recolor the sprite while keeping its shading and outlines.
+function tintedSprite(img, key, look) {
+  if (!look || !look.color) return img;
+  const ck = key + "|" + look.id;
+  if (tintCache.has(ck)) return tintCache.get(ck);
+  const c = document.createElement("canvas");
+  c.width = img.naturalWidth; c.height = img.naturalHeight;
+  const g = c.getContext("2d");
+  g.drawImage(img, 0, 0);
+  g.globalCompositeOperation = "color";
+  g.globalAlpha = look.id === "look_prism" ? 0.55 : 0.82;
+  g.fillStyle = look.color;
+  g.fillRect(0, 0, c.width, c.height);
+  if (look.id === "look_obsidian") {
+    g.globalCompositeOperation = "source-atop";
+    g.globalAlpha = 0.28;
+    g.fillStyle = "#05040a";
+    g.fillRect(0, 0, c.width, c.height);
+  }
+  g.globalCompositeOperation = "destination-in";
+  g.globalAlpha = 1;
+  g.drawImage(img, 0, 0);
+  tintCache.set(ck, c);
+  return c;
+}
+
+function flashSprite(src, key) {
+  const ck = key + "|flash";
+  if (tintCache.has(ck)) return tintCache.get(ck);
+  const c = document.createElement("canvas");
+  c.width = src.width; c.height = src.height;
+  const g = c.getContext("2d");
+  g.drawImage(src, 0, 0);
+  g.globalCompositeOperation = "source-atop";
+  g.globalAlpha = 0.72;
+  g.fillStyle = "#ffffff";
+  g.fillRect(0, 0, c.width, c.height);
+  tintCache.set(ck, c);
+  return c;
+}
+
+function drawCrown(ctx, x, y, w, color, gem) {
+  ctx.save();
+  ctx.translate(x, y);
+  ctx.scale(w / 40, w / 40);
+  ctx.fillStyle = color;
+  ctx.strokeStyle = "rgba(90,50,0,.7)";
+  ctx.lineWidth = 1.5;
+  const crown = new Path2D("M-18 6 L-20 -12 L-10 -4 L0 -16 L10 -4 L20 -12 L18 6 Z");
+  ctx.fill(crown); ctx.stroke(crown);
+  ctx.fillStyle = gem;
+  ctx.beginPath(); ctx.arc(0, 0, 3, 0, Math.PI * 2); ctx.fill();
+  ctx.restore();
+}
+
+export function drawDragon(ctx, x, y, size, opts = {}) {
+  const def = typeof opts.id === "string"
+    ? DRAGONS_CATALOG.find(d => d.id === opts.id) || DRAGONS_CATALOG[0]
+    : DRAGONS_CATALOG[0];
+  const stage = Math.max(1, Math.min(3, opts.stage || 1));
+  const img = dragonSprite(def.id, stage);
+  if (!img) return drawDragonProcedural(ctx, x, y, size, opts);
+
+  const t = opts.time || 0;
+  const phase = opts.phase || 0;
+  const look = DRAGON_LOOKS.find(l => l.id === opts.look) || DRAGON_LOOKS[0];
+  const elementColor = ELEMENTS[def.element].color;
+  const stageScale = [0.84, 0.93, 1.04][stage - 1];
+
+  // Idle bob + breathing, wing flap via squash/stretch, attack lunge pulse.
+  const bob = Math.sin(t * 2.2 + phase) * size * 0.028;
+  const breath = Math.sin(t * 2.2 + phase);
+  const flap = Math.sin(t * 5.2 + phase);
+  let sx = 1 + flap * 0.018 + breath * 0.008;
+  let sy = 1 - flap * 0.022 + breath * 0.014;
+  if (opts.attack) { sx *= 1.06; sy *= 0.95; }
+
+  const box = size * 1.22 * stageScale;
+  const iw = img.naturalWidth, ih = img.naturalHeight;
+  const fit = box / Math.max(iw, ih);
+  const dw = iw * fit, dh = ih * fit;
+
+  ctx.save();
+  if (opts.alpha !== undefined) ctx.globalAlpha *= opts.alpha;
+  ctx.translate(x, y + bob);
+
+  // Elemental halo
+  const haloColor = opts.aura || elementColor;
+  const halo = ctx.createRadialGradient(0, 0, size * 0.08, 0, 0, size * 0.62);
+  halo.addColorStop(0, haloColor + "66");
+  halo.addColorStop(1, "#00000000");
+  ctx.fillStyle = halo;
+  ctx.fillRect(-size * 0.7, -size * 0.7, size * 1.4, size * 1.4);
+
+  // Elder aura ring and orbiting sparks
+  if (stage === 3 || def.element === "aether") {
+    ctx.save();
+    ctx.strokeStyle = (look.accent || elementColor) + "aa";
+    ctx.lineWidth = Math.max(1.2, size * 0.014);
+    ctx.beginPath();
+    ctx.ellipse(0, size * 0.02, size * 0.5, size * 0.46, 0, t * 0.4, t * 0.4 + Math.PI * 1.35);
+    ctx.stroke();
+    for (let i = 0; i < 3; i++) {
+      const a = t * 0.9 + i * 2.1 + phase;
+      oval(ctx, Math.cos(a) * size * 0.5, size * 0.02 + Math.sin(a) * size * 0.46, size * 0.018, size * 0.018, "#fff6d0");
+    }
+    ctx.restore();
+  }
+
+  ctx.scale(opts.flip ? -sx : sx, sy);
+  // Anchor feet near the bottom of the slot.
+  const dy = size * 0.46 - dh;
+  let src = tintedSprite(img, def.id + "_" + stage, look);
+  if (opts.flash) src = flashSprite(src, def.id + "_" + stage + "|" + (look.id || ""));
+  ctx.shadowColor = "rgba(0,0,0,.35)";
+  ctx.shadowBlur = size * 0.06;
+  ctx.shadowOffsetY = size * 0.02;
+  ctx.drawImage(src, -dw / 2, dy, dw, dh);
+  ctx.shadowBlur = 0;
+  ctx.shadowOffsetY = 0;
+
+  // Elder crown for dragons without dedicated elder art, plus VIP look crown.
+  const topY = dy + dh * 0.04;
+  const headX = dw * 0.12;
+  if (stage === 3 && !SPRITE_STAGES[def.id].includes(3)) {
+    drawCrown(ctx, headX, topY - size * 0.02, size * 0.26, "#ffd75a", elementColor);
+  }
+  if (look.crown) {
+    drawCrown(ctx, headX, topY - size * (stage === 3 ? 0.1 : 0.03), size * 0.24, "#fff1a8", "#a855f7");
+  }
+  ctx.restore();
+}
+
+export function drawEnemy(ctx, x, y, size, enemy, t = 0, opts = {}) {
+  if (!enemy) return;
+  const name = ENEMY_SPRITES[enemy.element];
+  const img = name ? loadSprite(name) : null;
+  if (!img) return drawEnemyProcedural(ctx, x, y, size, enemy, t, opts);
+  const color = (ELEMENTS[enemy.element] || ELEMENTS.aether).color;
+  ctx.save();
+  if (opts.alpha !== undefined) ctx.globalAlpha = opts.alpha;
+  const bob = Math.sin(t * 1.8) * size * 0.025;
+  ctx.translate(x, y + bob);
+  const breath = Math.sin(t * 1.8);
+  const atk = opts.attack ? 1.05 : 1;
+  ctx.scale((1 + breath * 0.012) * atk, (1 - breath * 0.012) / atk);
+
+  const halo = ctx.createRadialGradient(0, 0, 4, 0, 0, size * 0.62);
+  halo.addColorStop(0, color + "77");
+  halo.addColorStop(1, color + "00");
+  ctx.fillStyle = halo;
+  ctx.fillRect(-size * 0.7, -size * 0.7, size * 1.4, size * 1.4);
+
+  const box = size * (enemy.boss ? 1.28 : 1.16);
+  const fit = box / Math.max(img.naturalWidth, img.naturalHeight);
+  const dw = img.naturalWidth * fit, dh = img.naturalHeight * fit;
+  let src = img;
+  if (opts.flash) src = flashSprite(img, name);
+  ctx.drawImage(src, -dw / 2, size * 0.46 - dh, dw, dh);
+  if (enemy.boss) {
+    drawCrown(ctx, -dw * 0.1, size * 0.46 - dh - size * 0.02, size * 0.3, "#fbbf24", "#ef4444");
+  }
   ctx.restore();
 }

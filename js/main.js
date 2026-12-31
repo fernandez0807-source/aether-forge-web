@@ -16,7 +16,7 @@ import { ForgeBoard } from "./board.js";
 import { MultiplayerManager } from "./multiplayer.js";
 import { sfx } from "./audio.js";
 import { BattleScene } from "./battle.js";
-import { dragonPortrait, playerDragon, dragonByName } from "./art.js";
+import { dragonPortrait, playerDragon, dragonByName, preloadSprites } from "./art.js";
 import { effectiveness, STRONG_AGAINST, REALM_LEVELS, REALMS, ABILITY_DAMAGE, describeAbility, weaknessOf, ELEMENT_LIST } from "./dragons.js";
 
 const state = new GameState();
@@ -1354,6 +1354,7 @@ function renderDragonsTab() {
 // ==================== TAB 3: TRIALS & 2-5P MULTIPLAYER ====================
 function renderTrialsTab() {
   const wrap = document.getElementById("trials-content");
+  const typedCode = document.getElementById("inp-room-code")?.value || "";
 
   if (mpRoomView && mpRoomView.role !== "local") {
     // Active Online Lobby View
@@ -1465,6 +1466,8 @@ function renderTrialsTab() {
   wrap.querySelectorAll("[data-level]").forEach(b=>{
     b.onclick=()=>showLevelDetails(Number(b.dataset.level));
   });
+  const restoredCode = document.getElementById("inp-room-code");
+  if (restoredCode && typedCode) restoredCode.value = typedCode;
   document.getElementById("btn-host-room").onclick = () => {
     if (!state.spendLife()) {
       openLivesModal();
@@ -1978,6 +1981,9 @@ async function boot() {
     boostedElement: liveEvents?.weeklySurge?.element || null,
     activeDragonElement: state.getActiveDragon().def.element
   });
+
+  preloadSprites();
+  window.addEventListener("aether-art-ready", () => renderAll());
 
   // Expose debug handle for automated verification
   window.__AETHER_FORGE__ = {

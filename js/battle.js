@@ -225,7 +225,8 @@ export class BattleScene {
       const aura=c.aura||null;
       drawDragon(ctx,s.x+lunge+hurtOffset,s.y,s.size,{
         id:d.id,stage:d.stage,look:d.look!==undefined?d.look:c.look,
-        time:t,phase:i*1.3,attack:attacking,aura,alpha:d.hp>0?1:.25
+        time:t,phase:i*1.3,attack:attacking,aura,alpha:d.hp>0?1:.25,
+        flash:Boolean(hurt&&hurtAge<1&&hurtAge<.45)
       });
     }
 

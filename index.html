@@ -2,139 +2,15 @@
 <html lang="en">
 <head>
   <meta charset="UTF-8" />
-  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover" />
-  <meta name="theme-color" content="#090c18" />
-  <title>Aether Forge — Elemental Dragon Battles</title>
-  <link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'><text y='.9em' font-size='90'>🔥</text></svg>" />
-  <link rel="stylesheet" href="styles.css" />
-  <script src="https://cdn.jsdelivr.net/npm/peerjs@1.5.4/dist/peerjs.min.js"></script>
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>This game is now Gem Brawl</title>
+  <link rel="canonical" href="https://fernandez0807-source.github.io/gem-brawl-web/" />
+  <script>
+    location.replace("https://fernandez0807-source.github.io/gem-brawl-web/" + location.search + location.hash);
+  </script>
+  <noscript><meta http-equiv="refresh" content="0;url=https://fernandez0807-source.github.io/gem-brawl-web/" /></noscript>
 </head>
-<body>
-  <div id="app">
-    <div class="proto-bar">Aether Forge Prototype — All purchases &amp; ads are simulated (no real charges)</div>
-
-    <!-- Top HUD -->
-    <header class="hud">
-      <div class="hud-pill" id="hud-lives" title="Lives &amp; Daily Refill">
-        ❤️ <span id="val-lives">5/5</span> <small id="val-life-timer"></small>
-      </div>
-      <div class="hud-pill" id="hud-crystals" title="Aether Crystals">
-        💎 <span id="val-crystals">120</span>
-      </div>
-      <div class="hud-pill" id="hud-essence" title="Forge Dust">
-        ✨ <span id="val-essence">80</span>
-      </div>
-      <button class="hud-icon-btn" id="btn-mute" title="Toggle Sound">🔊</button>
-    </header>
-
-    <!-- Live Event Banner -->
-    <div class="event-banner" id="event-banner">
-      <div>
-        <strong id="banner-title">Loading Live Events...</strong>
-        <div id="banner-sub" style="font-size:11px;color:#cbd5e1;"></div>
-      </div>
-      <span class="event-tag" id="banner-timer">ET</span>
-    </div>
-
-    <main>
-      <!-- TAB 1: FORGE (Dragon battle + gem board) -->
-      <section class="tab-panel active" id="tab-forge">
-        <div class="battle-shell" id="battle-shell">
-          <canvas id="battle-canvas" aria-label="Dragon battle. Tap a fully charged dragon to use its ability."></canvas>
-
-        </div>
-
-        <div class="dragon-strip sr-only" id="active-dragon-strip"></div>
-        <div class="battle-info-row">
-          <button class="element-cycle" id="element-cycle" title="Elemental advantages"></button>
-          <button class="mini-feed" id="btn-feed-main" title="Feed leader 25 Forge Dust">✨ Feed</button>
-          <div class="quick-actions" id="quick-actions">
-            <button class="btn btn-fire btn-sm" id="btn-quick-trial">⚔️ Trial</button>
-            <button class="btn btn-gold btn-sm" id="btn-quick-mp">👥 2–5P</button>
-          </div>
-          <div class="trial-hud" id="trial-hud">
-            <div class="trial-row">
-              <span id="trial-mode-label">⚔️ Realm Trial</span>
-              <span id="trial-counter">12 moves</span>
-              <span id="trial-score-label">Score: 0</span>
-              <span id="trial-target-label"></span>
-              <button class="btn btn-gold btn-sm" id="btn-mp-revive" style="display:none;">🎬 Rally</button>
-              <button class="btn btn-ghost btn-sm" id="btn-leave-trial">Exit</button>
-            </div>
-            <div class="mp-live-bars" id="mp-live-bars"></div>
-          </div>
-
-        </div>
-
-        <div class="heat-row" hidden>
-          <span id="heat-label">🔥 0%</span>
-          <div class="bar-wrap"><div class="bar-fill" id="heat-fill"></div></div>
-        </div>
-        <div class="board-shell skin-obsidian" id="board-shell">
-          <canvas id="forge-canvas"></canvas>
-        </div>
-
-        <div class="combat-controls">
-          <button class="booster-btn" id="btn-boost-elixir"><span>🧪 Snack</span><span class="cnt" id="cnt-boost-elixir">x2</span></button>
-          <button class="booster-btn" id="btn-boost-charge"><span>⚡ 2x Charge</span><span class="cnt" id="cnt-boost-charge">x2</span></button>
-          <button class="booster-btn" id="btn-boost-row"><span>⚔️ Row Cleave</span><span class="cnt" id="cnt-boost-row">x2</span></button>
-          <button class="booster-btn" id="btn-boost-shuffle"><span>🌟 Star Burst</span><span class="cnt" id="cnt-boost-shuffle">x1</span></button>
-        </div>
-      </section>
-      <!-- TAB 2: DRAGONS & ARTIFACTS -->
-      <section class="tab-panel" id="tab-dragons">
-        <div class="subtabs" id="dragons-subtabs">
-          <button class="subtab active" data-sub="roster" >My Team</button>
-          <button class="subtab" data-sub="summon">Dragon Eggs</button>
-          <button class="subtab" data-sub="artifacts">Forge Tools</button>
-          <button class="subtab" data-sub="expeditions">Expeditions</button>
-        </div>
-        <div id="dragons-content"></div>
-      </section>
-
-      <!-- TAB 3: TRIALS & MULTIPLAYER (2-5 Players) -->
-      <section class="tab-panel" id="tab-trials">
-        <div id="trials-content"></div>
-      </section>
-
-      <!-- TAB 4: SEASON PASS & LIVE EVENTS -->
-      <section class="tab-panel" id="tab-pass">
-        <div class="subtabs" id="pass-subtabs">
-          <button class="subtab active" data-sub="pass">Forge Season</button>
-          <button class="subtab" data-sub="events">Live Schedule</button>
-        </div>
-        <div id="pass-content"></div>
-      </section>
-
-      <!-- TAB 5: SHOP, COSMETICS & CLUB -->
-      <section class="tab-panel" id="tab-shop">
-        <div class="subtabs" id="shop-subtabs">
-          <button class="subtab active" data-sub="shop">Shop &amp; VIP</button>
-          <button class="subtab" data-sub="cosmetics">Cosmetics</button>
-          <button class="subtab" data-sub="social">Club &amp; Ranks</button>
-        </div>
-        <div id="shop-content"></div>
-      </section>
-    </main>
-
-    <!-- Bottom Navigation -->
-    <nav class="bottom-nav">
-      <button class="nav-btn active" data-tab="forge"><span class="ico">🔥</span>Battle</button>
-      <button class="nav-btn" data-tab="dragons"><span class="ico" id="nav-dragon"></span>Dragon Lair</button>
-      <button class="nav-btn" data-tab="trials"><span class="ico">👥</span>Realm/MP</button>
-      <button class="nav-btn" data-tab="pass"><span class="ico">🎟️</span>Season</button>
-      <button class="nav-btn" data-tab="shop"><span class="ico">💎</span>Shop/Club</button>
-    </nav>
-  </div>
-
-  <!-- Reusable Modal -->
-  <div class="modal-backdrop" id="modal-backdrop">
-    <div class="modal" id="modal-body"></div>
-  </div>
-
-  <!-- Toast -->
-  <div class="toast" id="toast"></div>
-
-  <script type="module" src="js/main.js"></script>
+<body style="font-family:system-ui,sans-serif;padding:24px;background:#fff4da;color:#3b2414">
+  <p>This game is now Gem Brawl. <a id="new-link" href="https://fernandez0807-source.github.io/gem-brawl-web/">Continue to Gem Brawl</a>.</p>
 </body>
 </html>

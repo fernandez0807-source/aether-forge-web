@@ -335,9 +335,26 @@ export function drawGlyph(ctx, element, x, y, r, color) {
 const SPRITE_STAGES = {
   fire_pyrax: [1, 2, 3], nature_verdanth: [1, 2, 3], water_glacira: [1, 2, 3],
   earth_orynth: [1, 2, 3], storm_volthar: [1, 2, 3], aether_luminar: [1, 2, 3],
-  fire_kaeldrak: [2], water_thalassyn: [2], aether_aurel: [2], storm_seraphis: [2]
+  fire_kaeldrak: [2], water_thalassyn: [1, 2, 3], aether_aurel: [2], storm_seraphis: [2, 3]
 };
+// Element fallback for the original fire/nature enemies.
 const ENEMY_SPRITES = { fire: "enemy_fire", nature: "enemy_nature" };
+// Name-specific cartoon art. Bosses are mapped by name because several share an element.
+const ENEMY_NAME_SPRITES = {
+  "Cinder Hound": "enemy_fire", "Ash Imp": "enemy_fire",
+  "Bramble Stalker": "enemy_nature", "Thorn Beast": "enemy_nature",
+  "Granite Golem": "enemy_earth_golem", "Crag Beetle": "enemy_earth_beetle",
+  "Volt Harpy": "enemy_storm_harpy", "Thunder Wisp": "enemy_storm_wisp",
+  "Rime Crab": "enemy_water_crab", "Tide Wraith": "enemy_water_wraith",
+  "Void Shade": "enemy_aether_shade", "Rift Eye": "enemy_aether_rift",
+  "Molgrath, the Ash King": "boss_molgrath", "Thornmother Veyra": "boss_veyra",
+  "Rkorr, Mountainbreaker": "boss_rkorr", "Tempest Wyvern": "boss_tempest_wyvern",
+  "Glacial Hydra": "boss_glacial_hydra", "The Void Sovereign": "boss_void_sovereign",
+  "Infernal Colossus": "boss_infernal_colossus", "Ancient Rootbound": "boss_ancient_rootbound",
+  "Titan of the Deep Forge": "boss_deep_forge_titan", "Storm Emperor": "boss_storm_emperor",
+  "Abyssal Kraken": "boss_abyssal_kraken", "Malakar, Dragonbane": "boss_malakar",
+  "Obsidian Titan": "boss_obsidian_titan"
+};
 const spriteImages = new Map();
 const tintCache = new Map();
 let artReadyQueued = false;
@@ -367,7 +384,7 @@ function loadSprite(name) {
 
 export function preloadSprites() {
   for (const [id, stages] of Object.entries(SPRITE_STAGES)) for (const st of stages) loadSprite(id + "_" + st);
-  for (const name of Object.values(ENEMY_SPRITES)) loadSprite(name);
+  for (const name of new Set([...Object.values(ENEMY_SPRITES), ...Object.values(ENEMY_NAME_SPRITES)])) loadSprite(name);
 }
 
 function dragonSprite(id, stage) {
@@ -512,8 +529,9 @@ export function drawDragon(ctx, x, y, size, opts = {}) {
 
 export function drawEnemy(ctx, x, y, size, enemy, t = 0, opts = {}) {
   if (!enemy) return;
-  const name = ENEMY_SPRITES[enemy.element];
+  const name = ENEMY_NAME_SPRITES[enemy.name] || ENEMY_SPRITES[enemy.element];
   const img = name ? loadSprite(name) : null;
+  const dedicated = Boolean(ENEMY_NAME_SPRITES[enemy.name]) && name === ENEMY_NAME_SPRITES[enemy.name];
   if (!img) return drawEnemyProcedural(ctx, x, y, size, enemy, t, opts);
   const color = (ELEMENTS[enemy.element] || ELEMENTS.aether).color;
   ctx.save();
@@ -530,13 +548,14 @@ export function drawEnemy(ctx, x, y, size, enemy, t = 0, opts = {}) {
   ctx.fillStyle = halo;
   ctx.fillRect(-size * 0.7, -size * 0.7, size * 1.4, size * 1.4);
 
-  const box = size * (enemy.boss ? 1.28 : 1.16);
+  const box = size * (enemy.boss ? (dedicated ? 1.42 : 1.28) : 1.16);
   const fit = box / Math.max(img.naturalWidth, img.naturalHeight);
   const dw = img.naturalWidth * fit, dh = img.naturalHeight * fit;
   let src = img;
   if (opts.flash) src = flashSprite(img, name);
   ctx.drawImage(src, -dw / 2, size * 0.46 - dh, dw, dh);
-  if (enemy.boss) {
+  // Dedicated boss art already includes crowns and regalia.
+  if (enemy.boss && !dedicated) {
     drawCrown(ctx, -dw * 0.1, size * 0.46 - dh - size * 0.02, size * 0.3, "#fbbf24", "#ef4444");
   }
   ctx.restore();

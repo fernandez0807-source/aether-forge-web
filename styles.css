@@ -911,3 +911,5 @@ h1, h2, h3, h4, .card-title, .btn, .nav-btn, .hud-pill {
 .dragon-ability { background: #f3dfb6 !important; }
 .evolution-track, .evolution-track * { color: #6b4226; }
 [style*="color:#64748b"], [style*="color: #64748b"] { color: #6b4226 !important; }
+
+.realm-number { color: #fff4da; }

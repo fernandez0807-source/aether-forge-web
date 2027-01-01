@@ -1,11 +1,11 @@
 // Dragon roster and elemental combat rules.
 export const ELEMENTS = {
-  fire:   { id: "fire",   name: "Fire",   symbol: "🔥", color: "#ff6a2a", glow: "rgba(255,106,42,0.55)", bg: "#3b140c" },
-  nature: { id: "nature", name: "Nature", symbol: "🌿", color: "#65d96b", glow: "rgba(101,217,107,0.55)", bg: "#10331e" },
-  earth:  { id: "earth",  name: "Earth",  symbol: "◆", color: "#e0b45c", glow: "rgba(224,180,92,0.55)", bg: "#382a10" },
-  storm:  { id: "storm",  name: "Storm",  symbol: "⚡", color: "#f4ed65", glow: "rgba(244,237,101,0.5)", bg: "#302e10" },
-  water:  { id: "water",  name: "Water",  symbol: "💧", color: "#35c8ff", glow: "rgba(53,200,255,0.55)", bg: "#0c2b3b" },
-  aether: { id: "aether", name: "Aether", symbol: "✦", color: "#c084fc", glow: "rgba(192,132,252,0.6)", bg: "#2a1440" }
+  fire:   { gem: "Fire Gem", id: "fire",   name: "Fire",   symbol: "🔥", color: "#ff6a2a", glow: "rgba(255,106,42,0.55)", bg: "#3b140c" },
+  nature: { gem: "Leaf Gem", id: "nature", name: "Nature", symbol: "🌿", color: "#65d96b", glow: "rgba(101,217,107,0.55)", bg: "#10331e" },
+  earth:  { gem: "Rock Gem", id: "earth",  name: "Earth",  symbol: "◆", color: "#e0b45c", glow: "rgba(224,180,92,0.55)", bg: "#382a10" },
+  storm:  { gem: "Lightning Gem", id: "storm",  name: "Storm",  symbol: "⚡", color: "#f4ed65", glow: "rgba(244,237,101,0.5)", bg: "#302e10" },
+  water:  { gem: "Water Gem", id: "water",  name: "Water",  symbol: "💧", color: "#35c8ff", glow: "rgba(53,200,255,0.55)", bg: "#0c2b3b" },
+  aether: { gem: "Star Gem", id: "aether", name: "Aether", symbol: "★", color: "#c084fc", glow: "rgba(192,132,252,0.6)", bg: "#2a1440" }
 };
 export const ELEMENT_LIST = ["fire", "nature", "earth", "storm", "water", "aether"];
 export const STRONG_AGAINST = { fire: "nature", nature: "earth", earth: "storm", storm: "water", water: "fire", aether: "aether" };
@@ -20,15 +20,15 @@ export function effectiveness(attack, defend) {
 
 const roster = [
   ["ember_fox", "fire_pyrax", "Pyrax", "Ember Dragon", "fire", "Common", 110, "Fire Breath", "fire", [1,2,3], "Burns {n} row(s) and sears the enemy"],
-  ["moss_golem", "nature_verdanth", "Verdanth", "Thorn Dragon", "nature", "Common", 115, "Thorn Bloom", "nature", [6,9,12], "Clears {n} runes with thorns and heals your team"],
+  ["moss_golem", "nature_verdanth", "Verdanth", "Thorn Dragon", "nature", "Common", 115, "Thorn Bloom", "nature", [6,9,12], "Clears {n} gems with thorns and heals your team"],
   ["tide_sprite", "water_glacira", "Glacira", "Frost Dragon", "water", "Common", 110, "Frost Freeze", "water", [1,2,3], "Freezes {n} column(s): shatters ice and delays the enemy attack"],
-  ["terra_colossus", "earth_orynth", "Orynth", "Stone Dragon", "earth", "Common", 125, "Earthquake", "earth", [5,8,12], "Clears {n} runes, reshuffles the board and shields your team"],
-  ["gale_owl", "storm_volthar", "Volthar", "Storm Dragon", "storm", "Rare", 130, "Chain Lightning", "storm", [6,9,13], "Chains lightning through {n} runes"],
+  ["terra_colossus", "earth_orynth", "Orynth", "Stone Dragon", "earth", "Common", 125, "Earthquake", "earth", [5,8,12], "Clears {n} gems, reshuffles the board and shields your team"],
+  ["gale_owl", "storm_volthar", "Volthar", "Storm Dragon", "storm", "Rare", 130, "Chain Lightning", "storm", [6,9,13], "Chains lightning through {n} gems"],
   ["astral_wisp", "aether_luminar", "Luminar", "Aether Dragon", "aether", "Rare", 135, "Aether Wing Gust", "aether", [1,2,3], "Sweeps both diagonals with a radius-{n} wing gust"],
-  ["cinder_wolf", "fire_kaeldrak", "Kaeldrak", "Founder's Magma Dragon", "fire", "Epic", 165, "Meteor Strike", "meteor", [9,13,21], "Drops a meteor that shatters {n} runes"],
-  ["abyssal_leviathan", "water_thalassyn", "Thalassyn", "Tidal Dragon", "water", "Epic", 155, "Tidal Surge", "tidal", [6,10,14], "Washes away {n} runes and grants bonus moves"],
-  ["solaris_drake", "aether_aurel", "Aurelion", "Solaris Dragon", "aether", "Legendary", 190, "Solar Cross", "solar", [9,11,13], "Fires a radiant cross through {n} runes and forges a Nova"],
-  ["zephyr_phoenix", "storm_seraphis", "Seraphis", "Tempest Dragon", "storm", "Legendary", 185, "Cyclone", "cyclone", [8,12,16], "Spins a cyclone through {n} runes"]
+  ["cinder_wolf", "fire_kaeldrak", "Kaeldrak", "Founder's Magma Dragon", "fire", "Epic", 165, "Meteor Strike", "meteor", [9,13,21], "Drops a meteor that shatters {n} gems"],
+  ["abyssal_leviathan", "water_thalassyn", "Thalassyn", "Tidal Dragon", "water", "Epic", 155, "Tidal Surge", "tidal", [6,10,14], "Washes away {n} gems and grants bonus moves"],
+  ["solaris_drake", "aether_aurel", "Aurelion", "Solaris Dragon", "aether", "Legendary", 190, "Solar Cross", "solar", [9,11,13], "Fires a radiant cross through {n} gems and forges a Star Burst"],
+  ["zephyr_phoenix", "storm_seraphis", "Seraphis", "Tempest Dragon", "storm", "Legendary", 185, "Cyclone", "cyclone", [8,12,16], "Spins a cyclone through {n} gems"]
 ];
 
 export const DRAGON_ID_MIGRATION = Object.fromEntries(roster.map(d => [d[0], d[1]]));
@@ -68,18 +68,18 @@ export const REALMS = [
 ];
 
 const enemyNames = {
-  fire: ["Cinder Hound", "Ash Imp"],
-  nature: ["Bramble Stalker", "Thorn Beast"],
+  fire: ["Ember Fox", "Flame Fox"],
+  nature: ["Leafy Bramble", "Thorn Beast"],
   earth: ["Granite Golem", "Crag Beetle"],
-  storm: ["Volt Harpy", "Thunder Wisp"],
-  water: ["Rime Crab", "Tide Wraith"],
-  aether: ["Void Shade", "Rift Eye"]
+  storm: ["Thunder Bird", "Zap Cloud"],
+  water: ["Rime Crab", "Sea Serpent"],
+  aether: ["Crystal Bat", "Sky Golem"]
 };
 const bosses = [
-  ["Molgrath, the Ash King","fire"], ["Thornmother Veyra","nature"], ["Rkorr, Mountainbreaker","earth"],
-  ["Tempest Wyvern","storm"], ["Glacial Hydra","water"], ["The Void Sovereign","aether"],
-  ["Infernal Colossus","fire"], ["Ancient Rootbound","nature"], ["Titan of the Deep Forge","earth"],
-  ["Storm Emperor","storm"], ["Abyssal Kraken","water"], ["Malakar, Dragonbane","aether"]
+  ["King Bram, the Ember King","fire"], ["Thornmother Veyra","nature"], ["Rkorr, Mountainbreaker","earth"],
+  ["Tempest Wyvern","storm"], ["Glacial Hydra","water"], ["King Barnaby, Crystal Bear","aether"],
+  ["Lava Tortoise","fire"], ["Old Oak Giant","nature"], ["Titan of the Deep Forge","earth"],
+  ["Storm Emperor","storm"], ["Ocean Octopus","water"], ["Captain Rowan, Sky Knight","aether"]
 ];
 
 export const REALM_LEVELS = Array.from({ length: 12 }, (_, i) => {

@@ -1,6 +1,6 @@
 // 60fps Touch-First 7x7 Elemental Match-3 Canvas Engine
 // Guaranteed zero initial matches, guaranteed valid move (auto-reshuffle),
-// Elemental Synergies, Anvil Heat Overdrive, Line Runes & Aether Novas.
+// Elemental Synergies, Anvil Heat Overdrive, Line Gems & Star Bursts.
 
 import { ELEMENTS, ELEMENT_LIST, getSynergy, COSMETICS_CATALOG } from "./data.js";
 import { sfx } from "./audio.js";
@@ -544,7 +544,7 @@ export class ForgeBoard {
       for (let c = start; c < start + n; c++) {
         columns.push(c);
         for (let r = 0; r < ROWS; r++) if ((r + c) % 3 !== 1 || r === cr) add(r, c);
-        // Ensure every frozen column loses most of its runes.
+        // Ensure every frozen column loses most of its gems.
         for (let r = 0; r < ROWS && cells.filter(x => x.c === c).length < 5; r++) add(r, c);
       }
     } else if (effect === "earth") {
@@ -766,7 +766,7 @@ export class ForgeBoard {
     this.grid[r][c] = this.makeTile("aether", r, c, "nova");
     this.ensurePlayable(false);
     sfx.synergy();
-    this.addPopup(COLS / 2, ROWS / 2, "✨ Aether Nova Spawned!", "#c084fc");
+    this.addPopup(COLS / 2, ROWS / 2, "✨ Star Burst created!", "#c084fc");
     return true;
   }
 
@@ -857,19 +857,18 @@ export class ForgeBoard {
         const w = C * 0.43;
 
         ctx.save();
-        // Chunky cartoon rune piece: carved stone tile with a glossy element inside
-        const pieceSize = C * 0.94;
+        // Glossy cartoon gem
+        const pieceSize = C * 0.9;
         const drewSprite = drawRunePiece(ctx, t.el, px, py, pieceSize, t.special);
         if (!drewSprite) {
-          // Fallback while sprites load: rounded stone tile with the element color
-          ctx.fillStyle = "#8a7a68";
+          // Simple fallback diamond while gem images load
+          ctx.fillStyle = el.color;
           ctx.strokeStyle = "#3b2a1c";
           ctx.lineWidth = 2;
           ctx.beginPath();
-          ctx.roundRect(px - w, py - w, w * 2, w * 2, w * 0.45);
+          ctx.moveTo(px, py - w); ctx.lineTo(px + w * .8, py);
+          ctx.lineTo(px, py + w); ctx.lineTo(px - w * .8, py); ctx.closePath();
           ctx.fill(); ctx.stroke();
-          ctx.fillStyle = el.color;
-          ctx.beginPath(); ctx.arc(px, py, w * 0.5, 0, Math.PI * 2); ctx.fill();
         }
 
         if (this.boostedElement === t.el) {

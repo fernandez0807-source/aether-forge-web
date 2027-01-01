@@ -6,7 +6,7 @@
   "seasons": [
     {
       "number": 1,
-      "name": "Season of Ember & Astral",
+      "name": "Season of Ember & Starlight",
       "theme": "Ancient forges awaken, and ember dragons rise from their eggs.",
       "exclusiveDragonId": "aether_aurel",
       "exclusiveSkinId": "solar_crucible",
@@ -71,7 +71,7 @@
       {
         "id": "flash_crystal_vault",
         "title": "48h Flash Crystal Vault",
-        "description": "650 Aether Crystals + 3 Double Charge Boosters + 2 Dragon Elixirs",
+        "description": "650 Aether Crystals + 3 Double Charge Boosters + 2 Dragon Snacks",
         "originalPrice": "$19.99",
         "salePrice": "$3.99",
         "discountLabel": "80% OFF",
@@ -125,7 +125,7 @@
   "overrides": [
     {
       "id": "new_year_forge_2027",
-      "name": "New Year's Astral Forge Festival",
+      "name": "New Year's Starlight Forge Festival",
       "description": "Holiday Override: +25% Dragon XP & Bonus Aether Crystals on every Realm Trial!",
       "startET": "2026-12-30T00:00:00",
       "endET": "2027-01-03T23:59:59",

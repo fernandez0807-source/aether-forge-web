@@ -21,7 +21,7 @@
       <div class="hud-pill" id="hud-crystals" title="Aether Crystals">
         💎 <span id="val-crystals">120</span>
       </div>
-      <div class="hud-pill" id="hud-essence" title="Forge Essence">
+      <div class="hud-pill" id="hud-essence" title="Forge Dust">
         ✨ <span id="val-essence">80</span>
       </div>
       <button class="hud-icon-btn" id="btn-mute" title="Toggle Sound">🔊</button>
@@ -37,7 +37,7 @@
     </div>
 
     <main>
-      <!-- TAB 1: FORGE (Dragon battle + rune board) -->
+      <!-- TAB 1: FORGE (Dragon battle + gem board) -->
       <section class="tab-panel active" id="tab-forge">
         <div class="battle-shell" id="battle-shell">
           <canvas id="battle-canvas" aria-label="Dragon battle. Tap a fully charged dragon to use its ability."></canvas>
@@ -47,7 +47,7 @@
         <div class="dragon-strip sr-only" id="active-dragon-strip"></div>
         <div class="battle-info-row">
           <button class="element-cycle" id="element-cycle" title="Elemental advantages"></button>
-          <button class="mini-feed" id="btn-feed-main" title="Feed leader 25 Essence">✨ Feed</button>
+          <button class="mini-feed" id="btn-feed-main" title="Feed leader 25 Forge Dust">✨ Feed</button>
           <div class="quick-actions" id="quick-actions">
             <button class="btn btn-fire btn-sm" id="btn-quick-trial">⚔️ Trial</button>
             <button class="btn btn-gold btn-sm" id="btn-quick-mp">👥 2–5P</button>
@@ -58,7 +58,7 @@
               <span id="trial-counter">12 moves</span>
               <span id="trial-score-label">Score: 0</span>
               <span id="trial-target-label"></span>
-              <button class="btn btn-gold btn-sm" id="btn-mp-revive" style="display:none;">🎬 Revive</button>
+              <button class="btn btn-gold btn-sm" id="btn-mp-revive" style="display:none;">🎬 Rally</button>
               <button class="btn btn-ghost btn-sm" id="btn-leave-trial">Exit</button>
             </div>
             <div class="mp-live-bars" id="mp-live-bars"></div>
@@ -75,10 +75,10 @@
         </div>
 
         <div class="combat-controls">
-          <button class="booster-btn" id="btn-boost-elixir"><span>🧪 Elixir</span><span class="cnt" id="cnt-boost-elixir">x2</span></button>
+          <button class="booster-btn" id="btn-boost-elixir"><span>🧪 Snack</span><span class="cnt" id="cnt-boost-elixir">x2</span></button>
           <button class="booster-btn" id="btn-boost-charge"><span>⚡ 2x Charge</span><span class="cnt" id="cnt-boost-charge">x2</span></button>
           <button class="booster-btn" id="btn-boost-row"><span>⚔️ Row Cleave</span><span class="cnt" id="cnt-boost-row">x2</span></button>
-          <button class="booster-btn" id="btn-boost-shuffle"><span>🌟 Nova</span><span class="cnt" id="cnt-boost-shuffle">x1</span></button>
+          <button class="booster-btn" id="btn-boost-shuffle"><span>🌟 Star Burst</span><span class="cnt" id="cnt-boost-shuffle">x1</span></button>
         </div>
       </section>
       <!-- TAB 2: DRAGONS & ARTIFACTS -->
@@ -86,7 +86,7 @@
         <div class="subtabs" id="dragons-subtabs">
           <button class="subtab active" data-sub="roster" >My Team</button>
           <button class="subtab" data-sub="summon">Dragon Eggs</button>
-          <button class="subtab" data-sub="artifacts">Artifacts</button>
+          <button class="subtab" data-sub="artifacts">Forge Tools</button>
           <button class="subtab" data-sub="expeditions">Expeditions</button>
         </div>
         <div id="dragons-content"></div>

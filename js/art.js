@@ -1,4 +1,4 @@
-// Original canvas-drawn dragons, enemies, and forge-rune glyphs.
+// Original canvas-drawn dragons, enemies, and cartoon gems.
 import { ELEMENTS, DRAGONS_CATALOG, DRAGON_LOOKS } from "./dragons.js";
 
 const cache = new Map();
@@ -50,17 +50,6 @@ function drawDragonProcedural(ctx, x, y, size, opts = {}) {
   halo.addColorStop(0, (opts.aura || ELEMENTS[def.element].color) + "66");
   halo.addColorStop(1, "#00000000");
   ctx.fillStyle = halo; ctx.fillRect(-60, -60, 120, 120);
-
-  if (el === "aether" || stage === 3) {
-    ctx.save();
-    ctx.strokeStyle = accent + "aa"; ctx.lineWidth = 1.4;
-    ctx.beginPath(); ctx.ellipse(-2, -2, 43, 43, 0, t * 0.4, t * 0.4 + Math.PI * 1.35); ctx.stroke();
-    for (let i = 0; i < 3; i++) {
-      const a = t * 0.8 + i * 2.1;
-      oval(ctx, Math.cos(a) * 43, Math.sin(a) * 43, 1.8, 1.8, light);
-    }
-    ctx.restore();
-  }
 
   function wing(back) {
     ctx.save();
@@ -246,103 +235,49 @@ export function playerDragon(p, size = 40) {
 
 function drawEnemyProcedural(ctx, x, y, size, enemy, t = 0, opts = {}) {
   if (!enemy) return;
-  const color = (ELEMENTS[enemy.element] || ELEMENTS.aether).color;
+  const color = opts.flash ? "#ffffff" : (ELEMENTS[enemy.element] || ELEMENTS.aether).color;
   ctx.save();
   ctx.translate(x, y + Math.sin(t * 1.8) * 3);
-  const s = size / 100;
-  ctx.scale(s, s);
-  if (opts.alpha !== undefined) ctx.globalAlpha = opts.alpha;
-  const g = ctx.createRadialGradient(0, 0, 4, 0, 0, 58);
-  g.addColorStop(0, color + "77"); g.addColorStop(1, color + "00");
-  ctx.fillStyle = g; ctx.fillRect(-60, -60, 120, 120);
-
-  const body = opts.flash ? "#7a4240" : "#292136";
-  const armor = opts.flash ? shade(color, -.12) : shade(color, -.48);
-  const edge = opts.flash ? "#ffffff" : color;
-
-  if (enemy.boss) {
-    ctx.fillStyle = armor;
-    path(ctx, "M-15 -5 L-43 -42 L-58 -28 L-49 5 L-57 20 L-30 14 L-20 30Z M15 -5 L43 -42 L58 -28 L49 5 L57 20 L30 14 L20 30Z");
-  }
-  // Legs
-  ctx.fillStyle = body;
-  path(ctx, "M-25 18 L-32 43 L-9 43 L-5 23 L8 23 L12 43 L35 43 L25 15Z");
-
-  if (enemy.element === "earth") {
-    ctx.fillStyle = armor;
-    path(ctx, "M-32 -20 L-10 -38 L22 -34 L37 -10 L31 28 L-25 31 L-40 3Z");
-  } else if (enemy.element === "water") {
-    ctx.fillStyle = armor;
-    path(ctx, "M-35 30 Q-40 -20 -15 -33 Q20 -43 35 -12 L43 5 L28 4 L39 20 L23 17 L33 35 L12 27 L0 39 L-12 27 L-35 35Z");
-  } else if (enemy.element === "nature") {
-    ctx.fillStyle = armor;
-    path(ctx, "M-30 35 L-35 0 L-24 -30 L0 -39 L25 -28 L36 2 L28 35 L12 26 L0 38 L-14 27Z");
-    stroke(ctx, "M-18 -25 L-31 -46 L-43 -48 M-31 -46 L-28 -57 M18 -25 L31 -46 L44 -48 M31 -46 L29 -57", edge, 4);
-  } else {
-    ctx.fillStyle = armor;
-    path(ctx, "M-32 34 C-43 5 -32 -32 0 -36 C34 -33 43 4 32 34 L18 24 L7 38 L-6 25 L-19 38Z");
-  }
-  // Horns
-  ctx.fillStyle = opts.flash ? "#fff" : "#d6c7aa";
-  path(ctx, "M-22 -22 Q-45 -31 -37 -53 Q-29 -35 -10 -32Z M22 -22 Q45 -31 37 -53 Q29 -35 10 -32Z");
+  ctx.scale(size / 100, size / 100);
+  if (opts.alpha !== undefined) ctx.globalAlpha *= opts.alpha;
+  const body = opts.flash ? "#ffffff" : shade(color, -.15);
+  oval(ctx, -18, 34, 15, 10, body);
+  oval(ctx, 18, 34, 15, 10, body);
+  oval(ctx, -28, -27, 14, 14, body);
+  oval(ctx, 28, -27, 14, 14, body);
+  oval(ctx, 0, 2, 38, 39, body);
+  oval(ctx, 0, 16, 23, 20, "rgba(255,244,218,.7)");
+  oval(ctx, -13, -9, 6, 8, "#fff");
+  oval(ctx, 13, -9, 6, 8, "#fff");
+  oval(ctx, -12, -8, 3, 5, "#3b2414");
+  oval(ctx, 12, -8, 3, 5, "#3b2414");
+  stroke(ctx, "M-10 5 Q0 15 10 5", "#3b2414", 3);
   if (enemy.boss) {
     ctx.fillStyle = "#fbbf24";
-    path(ctx, "M-20 -32 L-24 -49 L-11 -40 L0 -56 L11 -40 L24 -49 L20 -32Z");
+    path(ctx, "M-16 -34 L-18 -51 L-8 -43 L0 -55 L8 -43 L18 -51 L16 -34Z");
   }
-
-  // Face, oriented slightly toward the player on the left
-  ctx.fillStyle = body;
-  path(ctx, "M-25 -20 Q-5 -32 20 -19 L17 7 Q-5 19 -26 5 L-34 -5Z");
-  oval(ctx, -18, -10, 5, 3.5, edge, .3);
-  oval(ctx, 3, -11, 5, 3.5, edge, -.2);
-  stroke(ctx, "M-23 4 L-16 7 L-11 3 L-5 7 L2 2", edge, 2);
-
-  // Glowing core and armor lines
-  ctx.shadowColor = color; ctx.shadowBlur = 12;
-  ctx.fillStyle = edge;
-  path(ctx, "M-5 12 L4 22 L-5 33 L-14 22Z");
-  ctx.shadowBlur = 0;
-  stroke(ctx, "M18 -2 L29 4 L23 17 L29 26 M-30 8 L-22 14", armor === body ? edge : shade(color,-.15), 2);
   ctx.restore();
 }
 
 export function drawGlyph(ctx, element, x, y, r, color) {
-  ctx.save();
-  ctx.translate(x, y);
-  ctx.scale(r / 10, r / 10);
-  ctx.strokeStyle = color;
-  ctx.fillStyle = color;
-  ctx.lineWidth = 1.9;
-  ctx.lineCap = "round";
-  ctx.lineJoin = "round";
-  const glyphs = {
-    fire: "M0 -10 L-4 -2 L1 -4 L-2 4 L5 -2 L3 5 Q0 10 -5 7 M-7 -1 L-7 5 M8 3 L8 8",
-    nature: "M0 10 L0 -9 M0 -2 L-7 -7 L-7 -1 L0 3 M0 4 L7 -2 L7 -8 L0 -2",
-    earth: "M-9 7 L-3 -6 L1 1 L5 -8 L10 7Z M-3 -6 L-2 1 L2 7",
-    storm: "M4 -10 L-6 1 L0 1 L-4 10 L7 -3 L1 -3Z",
-    water: "M0 -10 Q-8 0 -6 4 Q0 8 6 4 Q8 0 0 -10Z M-9 9 Q-5 6 -1 9 T8 9",
-    aether: "M0 -10 L3 -3 L10 0 L3 3 L0 10 L-3 3 L-10 0 L-3 -3Z"
-  };
-  ctx.stroke(new Path2D(glyphs[element] || glyphs.aether));
-  ctx.restore();
+  const img = loadGem(GEM_NAMES.includes(element) ? element : "aether");
+  if (!img) loadGem(GEM_NAMES.includes(element) ? element : "aether");
+  if (img) drawFitted(ctx, img, x, y, r * 2);
 }
 
-
-
-// ---- Cartoon rune pieces -------------------------------------------------
-// Chunky carved stone tiles with a glossy element inside. Each element differs
-// by both color and silhouette so pieces stay readable for colorblind players.
-const RUNE_NAMES = ["rune_fire","rune_nature","rune_water","rune_earth","rune_storm","rune_aether","rune_line_h","rune_line_v","rune_nova"];
-const runeImages = new Map();
-function loadRune(name) {
+// ---- Cartoon gem pieces -------------------------------------------------
+// Standalone glossy gems. Each element differs by both color and silhouette.
+const GEM_NAMES = ["fire","nature","water","earth","storm","aether"];
+const gemImages = new Map();
+function loadGem(name) {
   if (typeof Image === "undefined") return null;
-  let img = runeImages.get(name);
+  let img = gemImages.get(name);
   if (!img) {
     img = new Image();
     img.decoding = "async";
     img.onload = notifyArtReady;
-    img.src = "assets/runes/" + name + ".webp";
-    runeImages.set(name, img);
+    img.src = "assets/gems/gem_" + name + ".webp";
+    gemImages.set(name, img);
   }
   return img.complete && img.naturalWidth ? img : null;
 }
@@ -351,57 +286,79 @@ function drawFitted(ctx, img, cx, cy, size) {
   const w = img.naturalWidth * fit, h = img.naturalHeight * fit;
   ctx.drawImage(img, cx - w / 2, cy - h / 2, w, h);
 }
-function chunkyChevron(ctx, x, y, s, dir) {
-  // dir: "l","r","u","d" — gold cartoon arrow with dark outline
-  ctx.save();
-  ctx.translate(x, y);
-  const rot = { r: 0, d: Math.PI / 2, l: Math.PI, u: -Math.PI / 2 }[dir];
-  ctx.rotate(rot);
-  const p = new Path2D();
-  p.moveTo(-s * 0.45, -s * 0.7); p.lineTo(s * 0.15, -s * 0.7); p.lineTo(s * 0.75, 0);
-  p.lineTo(s * 0.15, s * 0.7); p.lineTo(-s * 0.45, s * 0.7); p.lineTo(s * 0.15, 0); p.closePath();
-  const g = ctx.createLinearGradient(0, -s, 0, s);
-  g.addColorStop(0, "#fff1a8"); g.addColorStop(0.5, "#f6c343"); g.addColorStop(1, "#c8861a");
-  ctx.fillStyle = g;
-  ctx.strokeStyle = "#5a3208";
-  ctx.lineWidth = Math.max(1.2, s * 0.22);
-  ctx.lineJoin = "round";
-  ctx.stroke(p); ctx.fill(p);
-  ctx.restore();
+function starPath(ctx, cx, cy, outer, inner, points = 5, rotation = -Math.PI / 2) {
+  ctx.beginPath();
+  for (let i = 0; i < points * 2; i++) {
+    const a = rotation + i * Math.PI / points;
+    const r = i % 2 === 0 ? outer : inner;
+    const x = cx + Math.cos(a) * r, y = cy + Math.sin(a) * r;
+    if (i === 0) ctx.moveTo(x, y); else ctx.lineTo(x, y);
+  }
+  ctx.closePath();
 }
-// Draws a rune piece centered at (x, y); size is the piece's longest side.
+// Draws a gem centered at (x, y); size is the piece's longest side.
 export function drawRunePiece(ctx, element, x, y, size, special = null, time = 0) {
-  const base = loadRune("rune_" + element) || loadRune("rune_aether");
+  const base = loadGem(GEM_NAMES.includes(element) ? element : "aether");
   if (!base) return false;
   ctx.save();
-  // Soft contact shadow
   ctx.fillStyle = "rgba(40,22,10,.28)";
   ctx.beginPath();
-  ctx.ellipse(x, y + size * 0.46, size * 0.36, size * 0.08, 0, 0, Math.PI * 2);
+  ctx.ellipse(x, y + size * 0.43, size * 0.32, size * 0.07, 0, 0, Math.PI * 2);
   ctx.fill();
+
   if (special === "nova") {
-    const nova = loadRune("rune_nova");
-    if (nova) drawFitted(ctx, nova, x, y, size * 1.04);
-    drawFitted(ctx, base, x, y, size * 0.62);
-  } else if (special === "lineH" || special === "lineV") {
-    const wood = loadRune(special === "lineH" ? "rune_line_h" : "rune_line_v");
-    if (wood) drawFitted(ctx, wood, x, y, size);
-    else drawFitted(ctx, base, x, y, size);
-    drawFitted(ctx, base, x, y, size * 0.6);
-    if (special === "lineH") {
-      chunkyChevron(ctx, x - size * 0.36, y, size * 0.16, "l");
-      chunkyChevron(ctx, x + size * 0.36, y, size * 0.16, "r");
-    } else {
-      chunkyChevron(ctx, x, y - size * 0.37, size * 0.16, "u");
-      chunkyChevron(ctx, x, y + size * 0.37, size * 0.16, "d");
+    // Comic-style golden burst with small corner stars.
+    ctx.save();
+    ctx.translate(x, y);
+    ctx.scale(size, size);
+    ctx.lineJoin = "round";
+    const g = ctx.createLinearGradient(0, -0.5, 0, 0.5);
+    g.addColorStop(0, "#fff4b8"); g.addColorStop(0.5, "#ffc943"); g.addColorStop(1, "#e58a16");
+    starPath(ctx, 0, 0, 0.5, 0.34, 8, -Math.PI / 2 + 0.12);
+    ctx.strokeStyle = "#5a2e08"; ctx.lineWidth = 0.065; ctx.stroke();
+    ctx.fillStyle = g; ctx.fill();
+    starPath(ctx, 0, 0, 0.36, 0.27, 8, -Math.PI / 2 + 0.12);
+    ctx.fillStyle = "rgba(255,250,220,.65)"; ctx.fill();
+    ctx.restore();
+    drawFitted(ctx, base, x, y, size * 0.68);
+    for (const [dx, dy] of [[-0.37,-0.37],[0.38,0.36]]) {
+      starPath(ctx, x + dx * size, y + dy * size, size * 0.12, size * 0.058, 5);
+      ctx.lineJoin = "round";
+      ctx.strokeStyle = "#5a2e08"; ctx.lineWidth = Math.max(1, size * 0.035); ctx.stroke();
+      ctx.fillStyle = "#fff8d8"; ctx.fill();
     }
+  } else if (special === "lineH" || special === "lineV") {
+    // A large double-headed cartoon arrow shows which way the Line Gem clears.
+    ctx.save();
+    ctx.translate(x, y);
+    if (special === "lineV") ctx.rotate(Math.PI / 2);
+    ctx.scale(size, size);
+    ctx.beginPath();
+    ctx.moveTo(-0.5, 0);
+    ctx.lineTo(-0.24, -0.3);
+    ctx.lineTo(-0.24, -0.14);
+    ctx.lineTo(0.24, -0.14);
+    ctx.lineTo(0.24, -0.3);
+    ctx.lineTo(0.5, 0);
+    ctx.lineTo(0.24, 0.3);
+    ctx.lineTo(0.24, 0.14);
+    ctx.lineTo(-0.24, 0.14);
+    ctx.lineTo(-0.24, 0.3);
+    ctx.closePath();
+    ctx.lineJoin = "round";
+    ctx.strokeStyle = "#3f2714"; ctx.lineWidth = 0.075; ctx.stroke();
+    const g = ctx.createLinearGradient(0, -0.3, 0, 0.3);
+    g.addColorStop(0, "#fff3ad"); g.addColorStop(0.5, "#f6c343"); g.addColorStop(1, "#d38b1c");
+    ctx.fillStyle = g; ctx.fill();
+    ctx.restore();
+    drawFitted(ctx, base, x, y, size * 0.68);
   } else {
     drawFitted(ctx, base, x, y, size);
   }
   ctx.restore();
   return true;
 }
-export function preloadRunes() { for (const n of RUNE_NAMES) loadRune(n); }
+export function preloadRunes() { for (const n of GEM_NAMES) loadGem(n); }
 
 let battleBg = null;
 export function getBattleBackground() {
@@ -425,22 +382,22 @@ const SPRITE_STAGES = {
   fire_kaeldrak: [1, 2, 3], water_thalassyn: [1, 2, 3], aether_aurel: [1, 2, 3], storm_seraphis: [1, 2, 3]
 };
 // Element fallback for the original fire/nature enemies.
-const ENEMY_SPRITES = { fire: "enemy_fire", nature: "enemy_nature" };
+const ENEMY_SPRITES = { fire: "enemy_ember_fox", nature: "enemy_nature" };
 // Name-specific cartoon art. Bosses are mapped by name because several share an element.
 const ENEMY_NAME_SPRITES = {
-  "Cinder Hound": "enemy_fire", "Ash Imp": "enemy_fire",
-  "Bramble Stalker": "enemy_nature", "Thorn Beast": "enemy_nature",
+  "Ember Fox": "enemy_ember_fox", "Flame Fox": "enemy_ember_fox",
+  "Leafy Bramble": "enemy_nature", "Thorn Beast": "enemy_nature",
   "Granite Golem": "enemy_earth_golem", "Crag Beetle": "enemy_earth_beetle",
-  "Volt Harpy": "enemy_storm_harpy", "Thunder Wisp": "enemy_storm_wisp",
-  "Rime Crab": "enemy_water_crab", "Tide Wraith": "enemy_water_wraith",
-  "Void Shade": "enemy_aether_shade", "Rift Eye": "enemy_aether_rift",
-  "Molgrath, the Ash King": "boss_molgrath", "Thornmother Veyra": "boss_veyra",
+  "Thunder Bird": "enemy_storm_harpy", "Zap Cloud": "enemy_storm_wisp",
+  "Rime Crab": "enemy_water_crab", "Sea Serpent": "enemy_sea_serpent",
+  "Crystal Bat": "enemy_crystal_bat", "Sky Golem": "enemy_sky_golem",
+  "King Bram, the Ember King": "boss_king_bram", "Thornmother Veyra": "boss_veyra",
   "Rkorr, Mountainbreaker": "boss_rkorr", "Tempest Wyvern": "boss_tempest_wyvern",
-  "Glacial Hydra": "boss_glacial_hydra", "The Void Sovereign": "boss_void_sovereign",
-  "Infernal Colossus": "boss_infernal_colossus", "Ancient Rootbound": "boss_ancient_rootbound",
+  "Glacial Hydra": "boss_glacial_hydra", "King Barnaby, Crystal Bear": "boss_crystal_bear",
+  "Lava Tortoise": "boss_lava_tortoise", "Old Oak Giant": "boss_ancient_rootbound",
   "Titan of the Deep Forge": "boss_deep_forge_titan", "Storm Emperor": "boss_storm_emperor",
-  "Abyssal Kraken": "boss_abyssal_kraken", "Malakar, Dragonbane": "boss_malakar",
-  "Obsidian Titan": "boss_obsidian_titan"
+  "Ocean Octopus": "boss_abyssal_kraken", "Captain Rowan, Sky Knight": "boss_captain_rowan",
+  "Obsidian Moose": "boss_obsidian_moose"
 };
 const spriteImages = new Map();
 const tintCache = new Map();
@@ -577,17 +534,14 @@ export function drawDragon(ctx, x, y, size, opts = {}) {
   ctx.fillStyle = halo;
   ctx.fillRect(-size * 0.7, -size * 0.7, size * 1.4, size * 1.4);
 
-  // Elder aura ring and orbiting sparks
+  // Small decorative sparkles
   if (stage === 3 || def.element === "aether") {
     ctx.save();
-    ctx.strokeStyle = (look.accent || elementColor) + "aa";
-    ctx.lineWidth = Math.max(1.2, size * 0.014);
-    ctx.beginPath();
-    ctx.ellipse(0, size * 0.02, size * 0.5, size * 0.46, 0, t * 0.4, t * 0.4 + Math.PI * 1.35);
-    ctx.stroke();
+    ctx.fillStyle = "#fff6d0";
     for (let i = 0; i < 3; i++) {
       const a = t * 0.9 + i * 2.1 + phase;
-      oval(ctx, Math.cos(a) * size * 0.5, size * 0.02 + Math.sin(a) * size * 0.46, size * 0.018, size * 0.018, "#fff6d0");
+      starPath(ctx, Math.cos(a) * size * 0.48, size * 0.02 + Math.sin(a) * size * 0.44, size * 0.035, size * 0.017, 5);
+      ctx.fill();
     }
     ctx.restore();
   }

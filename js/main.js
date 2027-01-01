@@ -220,7 +220,7 @@ function openLivesModal() {
     </div>
     <div style="display:flex;flex-direction:column;gap:8px;">
       <button class="btn btn-gold btn-block" id="btn-daily-refill" ${canDaily ? "" : "disabled"}>
-        ${canDaily ? "🎁 Claim Daily Free Full Refill + Streak Essence" : "✅ Daily Free Refill Claimed Today"}
+        ${canDaily ? "🎁 Claim Daily Free Full Refill + Streak Forge Dust" : "✅ Daily Free Refill Claimed Today"}
       </button>
       <button class="btn btn-block" id="btn-ad-life">🎬 Watch Ad for +1 Free Life</button>
       <button class="btn btn-ghost btn-block" id="btn-gem-life">💎 Full Refill (40 Crystals)</button>
@@ -230,7 +230,7 @@ function openLivesModal() {
     const r = state.claimDailyLifeRefill();
     if (r) {
       sfx.evolve();
-      showToast(`Full Lives! +${r.bonusEssence} Essence (Day ${r.streakDays} Streak)`);
+      showToast(`Full Lives! +${r.bonusEssence} Forge Dust (Day ${r.streakDays} Streak)`);
       closeModal();
       renderAll();
     }
@@ -259,7 +259,7 @@ function showTutorial() {
   const steps = [
     {
       title: "🐉 Lead your dragons into battle!",
-      body: "Swipe or tap adjacent forge runes to match 3+. Each match makes the dragon of that element attack and charges its ability. Tap a fully charged dragon to unleash its special power."
+      body: "Swipe or tap adjacent gems to match 3+: Fire, Leaf, Water, Rock, Lightning and Star Gems. Match 4 to make a Line Gem, or 5 to make a Star Burst. Each match makes the dragon of that element attack and charges its ability. Tap a fully charged dragon to unleash its special power."
     },
     {
       title: "⚔️ Exploit elemental weaknesses",
@@ -336,10 +336,10 @@ function createCombat(mode = "practice", levelId = 1) {
   if (mode === "solo") waves = level.enemies.map(makeEnemy);
   else if (mode === "practice") {
     const el = ELEMENT_LIST[practiceCount++ % ELEMENT_LIST.length];
-    const names = {fire:"Cinder Hound",nature:"Bramble Stalker",earth:"Granite Golem",storm:"Volt Harpy",water:"Rime Crab",aether:"Void Shade"};
+    const names = {fire:"Ember Fox",nature:"Leafy Bramble",earth:"Granite Golem",storm:"Thunder Bird",water:"Rime Crab",aether:"Crystal Bat"};
     waves = [makeEnemy({name:names[el],element:el,hp:260,attack:22,interval:3,boss:false})];
   } else {
-    waves = [makeEnemy({name:"Obsidian Titan",element:"fire",hp:3000,attack:30,interval:3,boss:true})];
+    waves = [makeEnemy({name:"Obsidian Moose",element:"fire",hp:3000,attack:30,interval:3,boss:true})];
   }
   if (mode === "mp_local") for (const d of team) if (!d.persistent) d.look = "look_natural";
 
@@ -364,15 +364,15 @@ function setDragonCharge(d, value) {
 }
 
 const RACE_WAVES = [
-  {name:"Bramble Stalker",element:"nature",limit:750},
+  {name:"Leafy Bramble",element:"nature",limit:750},
   {name:"Granite Golem",element:"earth",limit:1650},
-  {name:"Molgrath, the Ash King",element:"fire",limit:3000,boss:true}
+  {name:"King Bram, the Ember King",element:"fire",limit:3000,boss:true}
 ];
 
 function deriveMultiplayerEnemy(score, mode, target) {
   if (mode === "coop") {
     const maxHp = target || 3000;
-    return {name:"Obsidian Titan",element:"fire",hp:Math.max(0,maxHp-score),maxHp,attack:30,interval:3,boss:true,wave:0,waves:1};
+    return {name:"Obsidian Moose",element:"fire",hp:Math.max(0,maxHp-score),maxHp,attack:30,interval:3,boss:true,wave:0,waves:1};
   }
   let index = RACE_WAVES.findIndex(w => score < w.limit);
   if (index < 0) index = RACE_WAVES.length - 1;
@@ -452,7 +452,7 @@ function applyEnemyDamage(d, index, baseDamage, element, ability=false, delay=0)
         state.addPassXp(5);
         battle?.showBanner(c.enemy.name+" defeated!","#86efac");
         const el=ELEMENT_LIST[practiceCount++ % ELEMENT_LIST.length];
-        const names={fire:"Cinder Hound",nature:"Bramble Stalker",earth:"Granite Golem",storm:"Volt Harpy",water:"Rime Crab",aether:"Void Shade"};
+        const names={fire:"Ember Fox",nature:"Leafy Bramble",earth:"Granite Golem",storm:"Thunder Bird",water:"Rime Crab",aether:"Crystal Bat"};
         c.enemy=makeEnemy({name:names[el],element:el,hp:260,attack:22,interval:3,boss:false});
         c.counter=c.enemy.interval;c.frozen=0;
         for(const m of c.team) m.hp=Math.min(m.maxHp,m.hp+40);
@@ -591,7 +591,7 @@ async function activateDragon(index) {
   const def=state.getDragonDef(d.id);
   if(dragonCharge(d)<100) {
     const owned=d.persistent?state.data.dragons[d.id]:null;
-    showToast(def.name+": "+def.skill.name+" — match "+ELEMENTS[def.element].name+" runes to charge ("+Math.floor(dragonCharge(d))+"%). "+(owned?owned.stage===3?"":"":""));
+    showToast(def.name+": "+def.skill.name+" — match "+ELEMENTS[def.element].gem+"s to charge ("+Math.floor(dragonCharge(d))+"%). "+(owned?owned.stage===3?"":"":""));
     return false;
   }
   const stage=d.persistent?state.data.dragons[d.id].stage:d.stage;
@@ -610,7 +610,7 @@ function useElixir(index=null) {
   if((state.data.boosters.dragonElixir||0)>0) {
     state.data.boosters.dragonElixir--;
   } else if(state.data.crystals>=30) {
-    openModal('<h3>Dragon Elixir</h3><p class="sub">Buy a Dragon Elixir for 30 Aether Crystals and fully charge '+d.name+'?</p><div class="grid-2"><button class="btn btn-ghost" id="elixir-cancel">Cancel</button><button class="btn btn-gold" id="elixir-buy">💎 30 Crystals</button></div>');
+    openModal('<h3>Dragon Snack</h3><p class="sub">Buy a Dragon Snack for 30 Aether Crystals and fully charge '+d.name+'?</p><div class="grid-2"><button class="btn btn-ghost" id="elixir-cancel">Cancel</button><button class="btn btn-gold" id="elixir-buy">💎 30 Crystals</button></div>');
     document.getElementById("elixir-cancel").onclick=closeModal;
     document.getElementById("elixir-buy").onclick=()=>{
       if(state.data.crystals<30)return;
@@ -619,7 +619,7 @@ function useElixir(index=null) {
     };
     return;
   } else {
-    showToast("Need a Dragon Elixir or 30 Aether Crystals.");
+    showToast("Need a Dragon Snack or 30 Aether Crystals.");
     return;
   }
   setDragonCharge(d,100);
@@ -631,7 +631,7 @@ function useElixir(index=null) {
 
 // ==================== SOLO REALM TRIAL ====================
 function startSoloTrial(levelId = null) {
-  if (board.busy) { showToast("Wait for the runes to settle."); return; }
+  if (board.busy) { showToast("Wait for the gems to settle."); return; }
   if (activeMatch) { showToast("Finish or exit your current battle first."); return; }
   const id = Number.isInteger(levelId) ? levelId : state.data.campaign.unlocked;
   if (id > state.data.campaign.unlocked) { showToast("Defeat the previous level's boss to unlock this level."); return; }
@@ -662,12 +662,12 @@ function finishSoloTrial(won) {
   m.pending = true;
   board.paused = true;
   if (!won && !m.revived) {
-    // Offer Rewarded Ad Revive!
+    // Offer Rewarded Ad Rally!
     openModal(
       `<h3>🛡️ Your dragons need a second chance!</h3>
       <p class="sub">Damage dealt: <strong>${m.score}</strong> / Total enemy health: <strong>${m.targetScore}</strong></p>
       <div style="display:flex;flex-direction:column;gap:8px;margin-top:10px;">
-        <button class="btn btn-gold btn-block" id="btn-revive-ad">🎬 Watch Ad for +4 Moves Revive</button>
+        <button class="btn btn-gold btn-block" id="btn-revive-ad">🎬 Watch Ad to Rally: +4 Moves</button>
         <button class="btn btn-ghost btn-block" id="btn-end-loss">Accept Result</button>
       </div>`,
       true
@@ -726,7 +726,7 @@ function finalizeSoloOutcome(won) {
       <div class="card">
         <div class="row"><span>Aether Crystals</span><strong>+${crystalGain} 💎</strong></div>
         <div class="row"><span>Season Pass XP</span><strong>+${passXp} XP</strong></div>
-        <div class="row"><span>Obsidian Titan Boss Dmg</span><strong>-${bossDmg} HP</strong></div>
+        <div class="row"><span>Obsidian Moose Boss Dmg</span><strong>-${bossDmg} HP</strong></div>
         <div class="row"><span>Club Points</span><strong>+${clubPts} pts</strong></div>
       </div>
       <div class="grid-2">
@@ -1012,7 +1012,7 @@ function renderActiveDragonStrip() {
     const color=ELEMENTS[d.element].color;
     return '<button class="ability-chip '+(charge>=100&&d.hp>0?'ready':'')+'" data-dragon-ability="'+i+'" style="--el:'+color+'" title="'+def.skill.name+'">' +
       '<strong>'+d.name+'</strong><span>'+(d.hp<=0?"Down":charge>=100?def.skill.name:Math.floor(charge)+"%")+'</span></button>';
-  }).join("") + '<button class="ability-chip feed-chip" id="btn-feed-quick" title="Feed team leader 25 Essence">✨ Feed</button>';
+  }).join("") + '<button class="ability-chip feed-chip" id="btn-feed-quick" title="Feed team leader 25 Forge Dust">✨ Feed</button>';
   el.querySelectorAll("[data-dragon-ability]").forEach(b=>b.onclick=()=>activateDragon(Number(b.dataset.dragonAbility)));
   document.getElementById("btn-feed-quick").onclick=()=>{
     const {owned,def}=state.getActiveDragon();
@@ -1020,7 +1020,7 @@ function renderActiveDragonStrip() {
       sfx.match(3);
       showToast("Fed "+def.name+"! Mood & XP boosted.");
       renderAll();
-    }else showToast("Need 25 Essence to feed dragon.");
+    }else showToast("Need 25 Forge Dust to feed dragon.");
   };
 }
 
@@ -1074,7 +1074,7 @@ function renderTrialHud() {
     const fallen=combat && combat.team.some(d=>d.hp<d.maxHp*.5);
     if(fallen&&!activeMatch.revived) {
       reviveBtn.style.display="inline-flex";
-      reviveBtn.textContent="🎬 Revive";
+      reviveBtn.textContent="🎬 Rally";
     }
   } else if(activeMatch.kind==="mp_local"&&mpRoomView) {
     modeLbl.textContent="📱 "+activeMatch.localPlayer.name;
@@ -1106,7 +1106,7 @@ function renderDragonsTab() {
           '<div style="font-size:11px;color:#94a3b8;margin-top:3px">XP: '+s.xp+(next?'/'+next.xpReq:' (MAX evolution)')+' • Ability charge '+Math.floor(s.charge||0)+'%</div>' +
           '<div class="evolution-track">'+def.stages.map((x,k)=>'<span class="'+(k===s.stage-1?'current':'')+'">'+x.label+'</span>').join(' → ')+'</div></div></div>' +
           '<div class="dragon-ability"><strong style="color:'+ELEMENTS[def.element].color+'">'+def.skill.name+' — Level '+s.stage+'</strong><br>'+describeAbility(def,s.stage) +
-          '<br><span style="color:#94a3b8">Charged by matching '+ELEMENTS[def.element].name+' runes. Strong against '+ELEMENTS[STRONG_AGAINST[def.element]].name+'.</span>'+
+          '<br><span style="color:#94a3b8">Charged by matching '+ELEMENTS[def.element].gem+'s. Strong against '+ELEMENTS[STRONG_AGAINST[def.element]].name+'.</span>'+
           def.skill.values.map((v,k)=>'Lv'+(k+1)+': '+v).join(' · ')+'</span>'+
           (next?'<br><span style="color:#fde68a">Next evolution: '+describeAbility(def,s.stage+1)+'</span>':'')+'</div>' +
           '<div class="row" style="margin-top:8px;flex-wrap:wrap">' +
@@ -1146,7 +1146,7 @@ function renderDragonsTab() {
           sfx.match(3);
           showToast("Dragon fed! Mood & XP up.");
           renderAll();
-        } else showToast("Need 25 Essence.");
+        } else showToast("Need 25 Forge Dust.");
       };
     });
     wrap.querySelectorAll("[data-evolve-dragon]").forEach((b) => {
@@ -1163,7 +1163,7 @@ function renderDragonsTab() {
     wrap.innerHTML = `
       <div class="card">
         <div class="card-title">🐉 Dragon Eggs <span class="badge badge-gold">🎟️ ${state.data.summonTickets} Tickets</span></div>
-        <p class="sub">Hatch unique elemental Dragon Eggs. Each dragon grows from Hatchling to Drake to Elder Dragon, upgrading its ability! Duplicates grant +65 Dragon XP &amp; +50 Essence.</p>
+        <p class="sub">Hatch unique elemental Dragon Eggs. Each dragon grows from Hatchling to Drake to Elder Dragon, upgrading its ability! Duplicates grant +65 Dragon XP &amp; +50 Forge Dust.</p>
         <div class="egg-roster"><div class="dragon-egg"></div><div class="dragon-egg" style="animation-delay:.4s"></div><div class="dragon-egg" style="animation-delay:.8s"></div></div>
         <div class="grid-2">
           <button class="btn btn-gold" id="btn-summon-ticket" ${state.data.summonTickets > 0 ? "" : "disabled"}>🎟️ Hatch Dragon Egg</button>
@@ -1207,7 +1207,7 @@ function renderDragonsTab() {
           <span class="badge badge-gold">${res.dragon.rarity.toUpperCase()}</span>
           <div style="margin:10px 0;">${dragonPortrait(res.dragon.id, 1, 160, state.data.cosmetics.equipped.look)}</div>
           <h3>${res.dragon.name} — ${res.dragon.title}</h3>
-          <p class="sub">${res.isNew ? "Your Dragon Egg hatched! A new dragon joined your Dragon Lair!" : "Duplicate converted to +65 Dragon XP & +50 Essence!"}</p>
+          <p class="sub">${res.isNew ? "Your Dragon Egg hatched! A new dragon joined your Dragon Lair!" : "Duplicate converted to +65 Dragon XP & +50 Forge Dust!"}</p>
           <p style="font-size:12px;color:#c084fc;">${res.dragon.skill.name}: ${describeAbility(res.dragon,1)}</p>
           <button class="btn btn-gold btn-block" id="btn-close-hatch">Awesome!</button>
         </div>
@@ -1252,7 +1252,7 @@ function renderDragonsTab() {
             </div>
           </div>
           <div class="row" style="margin-top:8px;">
-            <button class="btn btn-sm" data-craft-art="${a.id}">${lvl > 0 ? "Upgrade" : "Forge Artifact"}</button>
+            <button class="btn btn-sm" data-craft-art="${a.id}">${lvl > 0 ? "Upgrade" : "Forge Tool"}</button>
             ${lvl > 0 ? `<button class="btn btn-sm ${eq ? "btn-gold" : "btn-ghost"}" data-equip-art="${a.id}">${eq ? "✅ Equipped" : "Equip"}</button>` : ""}
           </div>
         </div>`;
@@ -1262,9 +1262,9 @@ function renderDragonsTab() {
       b.onclick = () => {
         if (state.craftOrUpgradeArtifact(b.dataset.craftArt)) {
           sfx.forge();
-          showToast("Artifact forged!");
+          showToast("Forge Tool crafted!");
           renderAll();
-        } else showToast("Not enough Shards or Essence yet—match more runes!");
+        } else showToast("Not enough Shards or Forge Dust yet—match more gems!");
       };
     });
     wrap.querySelectorAll("[data-equip-art]").forEach((b) => {
@@ -1280,11 +1280,11 @@ function renderDragonsTab() {
     wrap.innerHTML = `
       <div class="card">
         <div class="card-title">🧭 Offline Dragon Expeditions</div>
-        <p class="sub">Send idle dragons into the Realms to gather Essence, Shards &amp; XP while you're away! Speed up anytime with a rewarded ad.</p>
+        <p class="sub">Send idle dragons into the Realms to gather Forge Dust, Shards &amp; XP while you're away! Speed up anytime with a rewarded ad.</p>
       </div>
       ${
         idleDragons.length === 0
-          ? `<div class="card"><p class="sub">Hatch another dragon in <strong>Summon</strong> so you have an idle dragon to send on expeditions!</p></div>`
+          ? `<div class="card"><p class="sub">Hatch another dragon in <strong>Dragon Eggs</strong> so you have an idle dragon to send on expeditions!</p></div>`
           : idleDragons
               .map((s) => {
                 const def = state.getDragonDef(s.id);
@@ -1332,7 +1332,7 @@ function renderDragonsTab() {
         const exp = state.claimExpedition(b.dataset.claimExp, false);
         if (exp) {
           sfx.evolve();
-          showToast(`Expedition complete! +${exp.essence} Essence, +${exp.shards} Shards!`);
+          showToast(`Expedition complete! +${exp.essence} Forge Dust, +${exp.shards} Shards!`);
           renderAll();
         }
       };
@@ -1342,7 +1342,7 @@ function renderDragonsTab() {
         showMockRewardedAd("Instant Expedition Loot", () => {
           const exp = state.claimExpedition(b.dataset.adExp, true);
           if (exp) {
-            showToast(`Instant Loot! +${exp.essence} Essence, +${exp.shards} Shards!`);
+            showToast(`Instant Loot! +${exp.essence} Forge Dust, +${exp.shards} Shards!`);
             renderAll();
           }
         });
@@ -1445,7 +1445,7 @@ function renderTrialsTab() {
 
     <div class="card">
       <div class="card-title">📱 Local Pass-and-Play (2–5 Players) <span class="badge">Offline Fallback</span></div>
-      <p class="sub">No internet or playing together in person? Pass the phone for 10-move turns on the exact same seeded rune board!</p>
+      <p class="sub">No internet or playing together in person? Pass the phone for 10-move turns on the exact same seeded gem board!</p>
       <div class="grid-2" style="margin-bottom:8px;">
         <select id="sel-local-count">
           <option value="2">2 Players</option>
@@ -1763,7 +1763,7 @@ function renderShopTab() {
     wrap.innerHTML =
       renderCat("🐉 Dragon Scales & Looks", "looks", "look") +
       renderCat("⚒️ Forge Skins", "skins", "skin") +
-      renderCat("✨ Dragon Auras", "auras", "aura") +
+      renderCat("✨ Dragon Sparkles", "auras", "aura") +
       renderCat("🛡️ Title Frames", "frames", "frame") +
       renderCat("💫 Match Trails", "trails", "trail");
 
@@ -1799,7 +1799,7 @@ function renderShopTab() {
     wrap.innerHTML = `
       <div class="card">
         <div class="card-title">🛡️ Club: ${state.data.club.name} <span class="badge badge-gold">${state.data.club.points} pts</span></div>
-        <div style="font-size:12px;margin-bottom:4px;">Co-op Club Boss: <strong>The Obsidian Titan</strong> (${state.data.club.bossHp}/${state.data.club.bossMaxHp} HP)</div>
+        <div style="font-size:12px;margin-bottom:4px;">Co-op Club Boss: <strong>The Obsidian Moose</strong> (${state.data.club.bossHp}/${state.data.club.bossMaxHp} HP)</div>
         <div class="bar-wrap" style="height:10px;margin-bottom:8px;">
           <div class="bar-fill" style="width:${hpPct}%;background:linear-gradient(90deg,#ef4444,#f97316);"></div>
         </div>
@@ -1863,8 +1863,8 @@ function showElementHelp() {
   openModal('<h3>Elemental Advantages</h3><div class="element-help">'+elementCycleHtml()+'</div>' +
     '<p class="sub" style="margin-top:10px">Each element beats the next one: 1.5× damage. Attacking against the cycle deals only 0.7×. Aether is strong against other Aether enemies and neutral against the rest.</p>' +
     '<p class="sub">Enemies attack when their turn counter reaches zero. They prefer dragons that are weak to their element. Frost abilities delay enemy attacks, Earth abilities shield your team, and Nature abilities heal it.</p>' +
-    '<p class="sub">Match a dragon’s element to charge its ability. Tap the dragon when its meter is full. Abilities do not consume a move. Select a rune first to choose where the ability lands.</p>' +
-    '<button class="btn btn-block" id="element-help-close">Got it</button>');
+    '<p class="sub">Match a dragon’s element to charge its ability. Tap the dragon when its meter is full. Abilities do not consume a move. Select a gem first to choose where the ability lands.</p>' +
+    '<p class="sub">Gems: Fire, Leaf, Water, Rock, Lightning and Star. Match 4 to make a Line Gem, which clears a row or column. Match 5 to make a Star Burst.</p><button class="btn btn-block" id="element-help-close">Got it</button>');
   document.getElementById("element-help-close").onclick=closeModal;
 }
 
@@ -2055,7 +2055,7 @@ async function boot() {
       state.save();
       board.activateAetherShuffle();
       renderHud();
-    } else showToast("Out of Nova Shuffle!");
+    } else showToast("Out of Star Burst Shuffle!");
   };
 
   document.getElementById("btn-quick-trial").onclick = () => switchTab("trials");
@@ -2070,7 +2070,7 @@ async function boot() {
     showToast("Returned to Free Forge.");
   };
   document.getElementById("btn-mp-revive").onclick = () => {
-    showMockRewardedAd("Dragon Revive + 250 Damage", () => {
+    showMockRewardedAd("Dragon Rally + 250 Damage", () => {
       if (activeMatch) {
         for(const d of combat.team)d.hp=d.maxHp;
         activeMatch.score += 250;

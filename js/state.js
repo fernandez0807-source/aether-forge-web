@@ -90,8 +90,8 @@ function defaultState() {
       bossHp: 8450,
       bossMilestonesClaimed: [],
       chat: [
-        { author: "ValkyrieForge", text: "Welcome to Obsidian Guild! Hit the Titan in Realm Trials!", time: "2h ago" },
-        { author: "RuneWeaver", text: "My Pyrax and Verdanth took down the boss together!", time: "45m ago" }
+        { author: "MeadowForge", text: "Welcome to Obsidian Guild! Hit the Titan in Realm Trials!", time: "2h ago" },
+        { author: "GemKeeper", text: "My Pyrax and Verdanth took down the boss together!", time: "45m ago" }
       ]
     }
   };
@@ -200,6 +200,14 @@ export class GameState {
         stats: { ...def.stats, ...(parsed.stats || {}) },
         club: { ...def.club, ...(parsed.club || {}) }
       };
+      if (Array.isArray(result.club?.chat)) {
+        result.club.chat = result.club.chat.map(c => {
+          if (!c || typeof c !== "object") return c;
+          const author = c.author === "RuneWeaver" ? "GemKeeper" : c.author === "ValkyrieForge" ? "MeadowForge" : c.author;
+          const text = typeof c.text === "string" ? c.text.replace(/Obsidian Titan/g, "Obsidian Moose") : c.text;
+          return { ...c, author, text };
+        });
+      }
       if (legacy) {
         localStorage.setItem(STORAGE_KEY, JSON.stringify(result));
         localStorage.removeItem(LEGACY_STORAGE_KEY);
@@ -480,7 +488,7 @@ export class GameState {
         lastFedAt: Date.now()
       };
     } else {
-      // Duplicate converts to massive Dragon XP + Essence
+      // Duplicate converts to massive Dragon XP + Forge Dust
       this.data.dragons[chosen.id].xp += 65;
       this.data.essence += 50;
       const s = this.data.dragons[chosen.id];
@@ -713,7 +721,7 @@ export class GameState {
       this.data.club.bossHp = this.data.club.bossMaxHp;
       this.data.club.chat.unshift({
         author: "System",
-        text: `${this.data.playerName} shattered the Obsidian Titan! +60 Crystals to all!`,
+        text: `${this.data.playerName} shattered the Obsidian Moose! +60 Crystals to all!`,
         time: "Just now"
       });
     }

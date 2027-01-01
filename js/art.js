@@ -328,6 +328,93 @@ export function drawGlyph(ctx, element, x, y, r, color) {
 }
 
 
+
+// ---- Cartoon rune pieces -------------------------------------------------
+// Chunky carved stone tiles with a glossy element inside. Each element differs
+// by both color and silhouette so pieces stay readable for colorblind players.
+const RUNE_NAMES = ["rune_fire","rune_nature","rune_water","rune_earth","rune_storm","rune_aether","rune_line_h","rune_line_v","rune_nova"];
+const runeImages = new Map();
+function loadRune(name) {
+  if (typeof Image === "undefined") return null;
+  let img = runeImages.get(name);
+  if (!img) {
+    img = new Image();
+    img.decoding = "async";
+    img.onload = notifyArtReady;
+    img.src = "assets/runes/" + name + ".webp";
+    runeImages.set(name, img);
+  }
+  return img.complete && img.naturalWidth ? img : null;
+}
+function drawFitted(ctx, img, cx, cy, size) {
+  const fit = size / Math.max(img.naturalWidth, img.naturalHeight);
+  const w = img.naturalWidth * fit, h = img.naturalHeight * fit;
+  ctx.drawImage(img, cx - w / 2, cy - h / 2, w, h);
+}
+function chunkyChevron(ctx, x, y, s, dir) {
+  // dir: "l","r","u","d" — gold cartoon arrow with dark outline
+  ctx.save();
+  ctx.translate(x, y);
+  const rot = { r: 0, d: Math.PI / 2, l: Math.PI, u: -Math.PI / 2 }[dir];
+  ctx.rotate(rot);
+  const p = new Path2D();
+  p.moveTo(-s * 0.45, -s * 0.7); p.lineTo(s * 0.15, -s * 0.7); p.lineTo(s * 0.75, 0);
+  p.lineTo(s * 0.15, s * 0.7); p.lineTo(-s * 0.45, s * 0.7); p.lineTo(s * 0.15, 0); p.closePath();
+  const g = ctx.createLinearGradient(0, -s, 0, s);
+  g.addColorStop(0, "#fff1a8"); g.addColorStop(0.5, "#f6c343"); g.addColorStop(1, "#c8861a");
+  ctx.fillStyle = g;
+  ctx.strokeStyle = "#5a3208";
+  ctx.lineWidth = Math.max(1.2, s * 0.22);
+  ctx.lineJoin = "round";
+  ctx.stroke(p); ctx.fill(p);
+  ctx.restore();
+}
+// Draws a rune piece centered at (x, y); size is the piece's longest side.
+export function drawRunePiece(ctx, element, x, y, size, special = null, time = 0) {
+  const base = loadRune("rune_" + element) || loadRune("rune_aether");
+  if (!base) return false;
+  ctx.save();
+  // Soft contact shadow
+  ctx.fillStyle = "rgba(40,22,10,.28)";
+  ctx.beginPath();
+  ctx.ellipse(x, y + size * 0.46, size * 0.36, size * 0.08, 0, 0, Math.PI * 2);
+  ctx.fill();
+  if (special === "nova") {
+    const nova = loadRune("rune_nova");
+    if (nova) drawFitted(ctx, nova, x, y, size * 1.04);
+    drawFitted(ctx, base, x, y, size * 0.62);
+  } else if (special === "lineH" || special === "lineV") {
+    const wood = loadRune(special === "lineH" ? "rune_line_h" : "rune_line_v");
+    if (wood) drawFitted(ctx, wood, x, y, size);
+    else drawFitted(ctx, base, x, y, size);
+    drawFitted(ctx, base, x, y, size * 0.6);
+    if (special === "lineH") {
+      chunkyChevron(ctx, x - size * 0.36, y, size * 0.16, "l");
+      chunkyChevron(ctx, x + size * 0.36, y, size * 0.16, "r");
+    } else {
+      chunkyChevron(ctx, x, y - size * 0.37, size * 0.16, "u");
+      chunkyChevron(ctx, x, y + size * 0.37, size * 0.16, "d");
+    }
+  } else {
+    drawFitted(ctx, base, x, y, size);
+  }
+  ctx.restore();
+  return true;
+}
+export function preloadRunes() { for (const n of RUNE_NAMES) loadRune(n); }
+
+let battleBg = null;
+export function getBattleBackground() {
+  if (typeof Image === "undefined") return null;
+  if (!battleBg) {
+    battleBg = new Image();
+    battleBg.decoding = "async";
+    battleBg.onload = notifyArtReady;
+    battleBg.src = "assets/battle_bg.webp";
+  }
+  return battleBg.complete && battleBg.naturalWidth ? battleBg : null;
+}
+
 // ---- Cartoon sprite art -------------------------------------------------
 // Generated cartoon character sprites (transparent WebP). Stage-specific art
 // exists for the six core dragons; the other four reuse their drake art with
@@ -335,7 +422,7 @@ export function drawGlyph(ctx, element, x, y, r, color) {
 const SPRITE_STAGES = {
   fire_pyrax: [1, 2, 3], nature_verdanth: [1, 2, 3], water_glacira: [1, 2, 3],
   earth_orynth: [1, 2, 3], storm_volthar: [1, 2, 3], aether_luminar: [1, 2, 3],
-  fire_kaeldrak: [2], water_thalassyn: [1, 2, 3], aether_aurel: [2], storm_seraphis: [2, 3]
+  fire_kaeldrak: [1, 2, 3], water_thalassyn: [1, 2, 3], aether_aurel: [1, 2, 3], storm_seraphis: [1, 2, 3]
 };
 // Element fallback for the original fire/nature enemies.
 const ENEMY_SPRITES = { fire: "enemy_fire", nature: "enemy_nature" };
@@ -385,6 +472,8 @@ function loadSprite(name) {
 export function preloadSprites() {
   for (const [id, stages] of Object.entries(SPRITE_STAGES)) for (const st of stages) loadSprite(id + "_" + st);
   for (const name of new Set([...Object.values(ENEMY_SPRITES), ...Object.values(ENEMY_NAME_SPRITES)])) loadSprite(name);
+  preloadRunes();
+  getBattleBackground();
 }
 
 function dragonSprite(id, stage) {

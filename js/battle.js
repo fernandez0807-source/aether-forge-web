@@ -1,6 +1,6 @@
 // Live battle scene: dragon team versus enemies, with animated combat.
 import { ELEMENTS, DRAGONS_CATALOG, effectiveness, weaknessOf } from "./dragons.js";
-import { drawDragon, drawEnemy, drawGlyph } from "./art.js";
+import { drawDragon, drawEnemy, drawGlyph, getBattleBackground } from "./art.js";
 
 export class BattleScene {
   constructor(canvas, getCombat, onTap) {
@@ -111,7 +111,7 @@ export class BattleScene {
   }
 
   text(ctx,text,x,y,size=11,color="#fff",align="center",weight=700) {
-    ctx.font=weight+" "+size+"px system-ui, sans-serif";
+    ctx.font=weight+" "+size+"px Fredoka, Baloo 2, system-ui, sans-serif";
     ctx.textAlign=align;ctx.textBaseline="middle";
     ctx.lineWidth=3;ctx.strokeStyle="rgba(5,6,14,.9)";
     ctx.strokeText(text,x,y);
@@ -125,47 +125,30 @@ export class BattleScene {
     const enemy=c.enemy;
     const ec=(ELEMENTS[enemy?.element]||ELEMENTS.aether).color;
 
-    // Forge arena background
-    const g=ctx.createLinearGradient(0,0,w,h);
-    g.addColorStop(0,"#171329");g.addColorStop(.55,"#21172b");g.addColorStop(1,c.bg||"#321b20");
-    ctx.fillStyle=g;ctx.fillRect(0,0,w,h);
-
-    ctx.fillStyle="rgba(255,255,255,.035)";
-    ctx.beginPath();ctx.moveTo(0,h*.58);
-    for(let i=0;i<=8;i++) ctx.lineTo(i*w/8,h*(.30+((i*37)%7)/45));
-    ctx.lineTo(w,h);ctx.lineTo(0,h);ctx.closePath();ctx.fill();
-
-    // Ruined forge arches
-    for(let i=0;i<4;i++){
-      const x=w*(i+.1)/3.5;
-      ctx.fillStyle="rgba(8,8,18,.42)";
-      ctx.fillRect(x,h*.18,w*.055,h*.66);
-      ctx.fillStyle="rgba(180,130,90,.10)";
-      ctx.fillRect(x-4,h*.18,w*.055+8,7);
+    // Painted cartoon forge courtyard, with the old drawn arena as fallback
+    const bgImg = getBattleBackground();
+    if (bgImg) {
+      const iw=bgImg.naturalWidth, ih=bgImg.naturalHeight;
+      const scale=Math.max(w/iw, h/ih);
+      const dw=iw*scale, dh=ih*scale;
+      ctx.drawImage(bgImg, (w-dw)/2, (h-dh)*0.55, dw, dh);
+      const shade=ctx.createLinearGradient(0,0,0,h);
+      shade.addColorStop(0,"rgba(30,16,8,.28)");
+      shade.addColorStop(.25,"rgba(30,16,8,0)");
+      shade.addColorStop(.8,"rgba(30,16,8,0)");
+      shade.addColorStop(1,"rgba(30,16,8,.35)");
+      ctx.fillStyle=shade; ctx.fillRect(0,0,w,h);
+    } else {
+      const g=ctx.createLinearGradient(0,0,w,h);
+      g.addColorStop(0,"#6b4a32");g.addColorStop(.55,"#8a5a36");g.addColorStop(1,"#5a3824");
+      ctx.fillStyle=g;ctx.fillRect(0,0,w,h);
     }
-    ctx.save();
-    ctx.translate(w*.72,h*.48);
-    ctx.strokeStyle=ec+"30";ctx.lineWidth=2;
-    ctx.beginPath();ctx.arc(0,0,h*.38,0,Math.PI*2);ctx.stroke();
-    ctx.rotate(t*.08);
-    for(let i=0;i<8;i++){
-      ctx.rotate(Math.PI/4);
-      drawGlyph(ctx,Object.keys(ELEMENTS)[i%6],0,-h*.34,6,ec+"55");
-    }
-    ctx.restore();
-
-    const floor=ctx.createLinearGradient(0,h*.65,0,h);
-    floor.addColorStop(0,"#100d19");floor.addColorStop(1,"#261714");
-    ctx.fillStyle=floor;
-    ctx.beginPath();ctx.moveTo(0,h*.80);ctx.lineTo(w,h*.73);ctx.lineTo(w,h);ctx.lineTo(0,h);ctx.fill();
-    ctx.strokeStyle="rgba(255,130,60,.22)";ctx.lineWidth=1.5;
-    ctx.beginPath();ctx.moveTo(0,h*.80);ctx.lineTo(w*.3,h*.84);ctx.lineTo(w*.48,h*.78);ctx.lineTo(w*.7,h*.83);ctx.lineTo(w,h*.76);ctx.stroke();
-
-    for(let i=0;i<18;i++){
+    // Warm floating embers (soft, not neon)
+    for(let i=0;i<14;i++){
       const x=((i*73.1+Math.sin(t*.5+i)*12)%w+w)%w;
-      const y=h-((t*(12+i%5*3)+i*47)%h);
-      ctx.fillStyle=i%2?"rgba(255,170,80,.45)":"rgba(192,132,252,.35)";
-      ctx.fillRect(x,y,1.8,1.8);
+      const y=h-((t*(10+i%5*3)+i*47)%h);
+      ctx.fillStyle=i%2?"rgba(255,196,110,.55)":"rgba(255,150,70,.4)";
+      ctx.beginPath();ctx.arc(x,y,1.6,0,Math.PI*2);ctx.fill();
     }
 
     const team=c.team||[];
@@ -349,7 +332,7 @@ export class BattleScene {
       const p=(now-tx.start)/950;
       if(p>=1)continue;
       ctx.save();ctx.globalAlpha=1-p*p;
-      ctx.font="900 22px system-ui, sans-serif";
+      ctx.font="900 22px Fredoka, Baloo 2, system-ui, sans-serif";
       const half=ctx.measureText(tx.text).width/2+5;
       this.text(ctx,tx.text,Math.max(half,Math.min(w-half,tx.x)),tx.y-p*28,p<.15?22:17,tx.color,"center",900);
       ctx.restore();

@@ -4,7 +4,7 @@
 
 import { ELEMENTS, ELEMENT_LIST, getSynergy, COSMETICS_CATALOG } from "./data.js";
 import { sfx } from "./audio.js";
-import { drawGlyph } from "./art.js";
+import { drawGlyph, drawRunePiece } from "./art.js";
 
 export const COLS = 7;
 export const ROWS = 6;
@@ -681,7 +681,7 @@ export class ForgeBoard {
       const alpha=Math.max(0,1-p);
       ctx.save();
       ctx.globalAlpha=alpha;
-      ctx.shadowColor=e.color;ctx.shadowBlur=16;
+      ctx.shadowColor="rgba(60,30,10,.5)";ctx.shadowBlur=4;
       ctx.strokeStyle=e.color;ctx.fillStyle=e.color;ctx.lineWidth=3;
       for(const cell of e.cells){
         ctx.globalAlpha=alpha*.45;
@@ -827,8 +827,18 @@ export class ForgeBoard {
     // Subtle grid cells
     for (let r = 0; r < ROWS; r++) {
       for (let c = 0; c < COLS; c++) {
-        ctx.fillStyle = (r + c) % 2 === 0 ? "rgba(255,255,255,0.035)" : "rgba(255,255,255,0.015)";
-        ctx.fillRect(c * C + 2, r * C + 2, C - 4, C - 4);
+        const odd = (r + c) % 2 === 0;
+        ctx.fillStyle = odd ? "#6b4a32" : "#5e402b";
+        ctx.beginPath();
+        ctx.roundRect(c * C + 2, r * C + 2, C - 4, C - 4, 7);
+        ctx.fill();
+        ctx.strokeStyle = "rgba(40,22,10,.35)";
+        ctx.lineWidth = 1;
+        ctx.stroke();
+        ctx.fillStyle = odd ? "rgba(255,220,170,.07)" : "rgba(255,220,170,.04)";
+        ctx.beginPath();
+        ctx.roundRect(c * C + 4, r * C + 4, C - 8, (C - 8) * 0.45, 5);
+        ctx.fill();
       }
     }
 
@@ -844,70 +854,42 @@ export class ForgeBoard {
         const px = t.x * C + C / 2;
         const py = t.y * C + C / 2;
         const rad = C * 0.38;
+        const w = C * 0.43;
 
         ctx.save();
-        // Forged iron rune plate with an engraved elemental glyph
-        const w = C * 0.43;
-        ctx.shadowColor = el.glow;
-        ctx.shadowBlur = t.special ? 13 : 5;
-        ctx.beginPath();
-        ctx.moveTo(px - w + 5, py - w);
-        ctx.lineTo(px + w - 5, py - w);
-        ctx.lineTo(px + w, py - w + 5);
-        ctx.lineTo(px + w, py + w - 5);
-        ctx.lineTo(px + w - 5, py + w);
-        ctx.lineTo(px - w + 5, py + w);
-        ctx.lineTo(px - w, py + w - 5);
-        ctx.lineTo(px - w, py - w + 5);
-        ctx.closePath();
-        const grad = ctx.createLinearGradient(px, py - w, px, py + w);
-        grad.addColorStop(0, "#4a4547");
-        grad.addColorStop(.22, el.bg);
-        grad.addColorStop(1, "#17151b");
-        ctx.fillStyle = grad;
-        ctx.fill();
-        ctx.shadowBlur=0;
-        ctx.strokeStyle = t.special ? "#fff1c1" : "#82705a";
-        ctx.lineWidth = t.special ? 2.3 : 1.5;
-        ctx.stroke();
-
-        ctx.strokeStyle = "rgba(255,255,255,.09)";
-        ctx.lineWidth=1;
-        ctx.strokeRect(px-w+4,py-w+4,w*2-8,w*2-8);
-        ctx.fillStyle="#a58b68";
-        for (const [dx,dy] of [[-1,-1],[1,-1],[-1,1],[1,1]]) {
-          ctx.fillRect(px+dx*(w-4)-1,py+dy*(w-4)-1,2,2);
+        // Chunky cartoon rune piece: carved stone tile with a glossy element inside
+        const pieceSize = C * 0.94;
+        const drewSprite = drawRunePiece(ctx, t.el, px, py, pieceSize, t.special);
+        if (!drewSprite) {
+          // Fallback while sprites load: rounded stone tile with the element color
+          ctx.fillStyle = "#8a7a68";
+          ctx.strokeStyle = "#3b2a1c";
+          ctx.lineWidth = 2;
+          ctx.beginPath();
+          ctx.roundRect(px - w, py - w, w * 2, w * 2, w * 0.45);
+          ctx.fill(); ctx.stroke();
+          ctx.fillStyle = el.color;
+          ctx.beginPath(); ctx.arc(px, py, w * 0.5, 0, Math.PI * 2); ctx.fill();
         }
-
-        ctx.shadowColor=el.color;
-        ctx.shadowBlur=9;
-        drawGlyph(ctx,t.el,px,py,C*.27,el.color);
-        ctx.shadowBlur=0;
-        drawGlyph(ctx,t.el,px,py,C*.27,el.color);
 
         if (this.boostedElement === t.el) {
-          ctx.fillStyle="#fbbf24";
-          ctx.fillRect(px-C*.13,py+w-3,C*.26,2);
-        }
-        if (t.special) {
-          ctx.strokeStyle="#fff5d6";ctx.fillStyle="#fff5d6";ctx.lineWidth=1.6;
+          ctx.fillStyle = "#f6c343";
+          ctx.strokeStyle = "#5a3208";
+          ctx.lineWidth = 1;
           ctx.beginPath();
-          if(t.special==="nova"){
-            ctx.arc(px,py,w-3,0,Math.PI*2);
-          }else if(t.special==="lineH"){
-            ctx.moveTo(px-w+3,py+w-7);ctx.lineTo(px+w-3,py+w-7);
-          }else{
-            ctx.moveTo(px+w-6,py-w+3);ctx.lineTo(px+w-6,py+w-3);
-          }
-          ctx.stroke();
+          ctx.roundRect(px - C * 0.14, py + w - 2, C * 0.28, 4, 2);
+          ctx.fill(); ctx.stroke();
         }
 
         // Selection ring
         if (this.selected && this.selected.r === r && this.selected.c === c) {
-          ctx.strokeStyle = "#fbbf24";
-          ctx.lineWidth = 3;
+          ctx.strokeStyle = "#5a3208";
+          ctx.lineWidth = 5;
           ctx.beginPath();
-          ctx.roundRect(px - rad - 3, py - rad - 3, rad * 2 + 6, rad * 2 + 6, rad * 0.5);
+          ctx.roundRect(px - rad - 4, py - rad - 4, rad * 2 + 8, rad * 2 + 8, rad * 0.55);
+          ctx.stroke();
+          ctx.strokeStyle = "#ffd766";
+          ctx.lineWidth = 2.5;
           ctx.stroke();
         }
         ctx.restore();
@@ -945,7 +927,9 @@ export class ForgeBoard {
       }
       ctx.save();
       ctx.globalAlpha = Math.min(1, pop.life * 1.4);
-      ctx.font = "bold 14px system-ui, sans-serif";
+      ctx.font = "700 15px Fredoka, Baloo 2, system-ui, sans-serif";
+      ctx.lineWidth = 3; ctx.strokeStyle = "#3b220e"; ctx.lineJoin = "round";
+      ctx.strokeText(pop.text, pop.x, pop.y);
       ctx.textAlign = "center";
       ctx.fillStyle = "#000000aa";
       ctx.fillText(pop.text, pop.x + 1, pop.y + 1);
